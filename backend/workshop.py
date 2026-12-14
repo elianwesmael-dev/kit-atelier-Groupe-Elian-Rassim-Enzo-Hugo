@@ -4,6 +4,7 @@ from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from backend.gdelt import fetch_gdelt_sentiment
+from backend.quant import read_em_etfs, compute_quantitative_scores
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data" / "research"
@@ -170,6 +171,7 @@ def load_workshop(folder=DATA_DIR):
 
     # GDELT sentiment integration for countries and portfolio positions
     gdelt_cache = {}
+    em_etfs_data = read_em_etfs()
     country_keys = set(issuer["country"] for issuer in issuers.values() if issuer["country"]) | set(pos["country"] for pos in positions if pos["country"])
     for c_code in country_keys:
         gdelt_cache[c_code] = fetch_gdelt_sentiment(c_code)
@@ -177,7 +179,15 @@ def load_workshop(folder=DATA_DIR):
 
     for pos in positions:
         c_code = pos.get("country")
-        pos["gdelt"] = gdelt_cache.get(c_code, gdelt_cache["EM"])
+        g_data = gdelt_cache.get(c_code, gdelt_cache["EM"])
+        pos["gdelt"] = g_data
+        etf_row = em_etfs_data.get(c_code, em_etfs_data.get("EM", {
+            "country_code": c_code or "EM", "country_name": pos.get("name", "Unknown"), "etf_ticker": "ETF",
+            "price_local": 100.0, "return_1m": 0.0, "return_3m": 0.0, "return_6m": 0.0, "return_12m": 0.0,
+            "return_12m_1m": 0.0, "dist_mm50": 0.0, "dist_mm200": 0.0, "annual_volatility": 15.0, "max_drawdown": -10.0,
+            "gdp_growth": 2.0, "inflation_yop": 2.0, "policy_rate": 3.0, "real_rate": 0.0, "fx_change_1m": 0.0
+        }))
+        pos["quant"] = compute_quantitative_scores(etf_row, g_data)
 
     constituents.sort(key=lambda row: -Decimal(row["weight"]))
     positions.sort(key=lambda row: -Decimal(row["weight"]))
