@@ -77,3 +77,9 @@ def trailing_12m_performance(monthly_returns):
     for item in last_12:
         cumul *= (Decimal("1") + item["return"])
     return cumul - Decimal("1")
+
+def compute_active_weight(fund_weight, benchmark_weight):
+    """
+    Calcule le poids actif (poids du fonds moins poids benchmark).
+    """
+    return fund_weight - benchmark_weight

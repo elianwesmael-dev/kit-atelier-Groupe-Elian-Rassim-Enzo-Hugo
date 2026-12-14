@@ -45,6 +45,8 @@ export type ETFPosition = {
   ticker: string
   country: string
   weight: number
+  benchmarkWeight: number
+  activeWeight: number
   return1m: number
   return1y: number
 }

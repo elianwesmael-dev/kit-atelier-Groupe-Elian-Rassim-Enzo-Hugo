@@ -47,6 +47,8 @@ Le script `scripts/download_etf_data.py` (configuré via `scripts/config.py`) pe
 - `data/etf_returns.csv` : rendements mensuels (fin de mois, sans valeurs manquantes).
 - `data/weights.csv` : poids du portefeuille équipondéré rééquilibré mensuellement (exprimés en format décimal, par exemple `0.1000`, dont la somme vaut exactement `1.0` à chaque date).
 
+De plus, le fichier `data/benchmark_weights.csv` contient les poids par pays du benchmark MSCI Emerging Markets extraits des positions officielles de l'ETF iShares EEM au **11 décembre 2026** (source BlackRock / iShares, filtrées sur les actions *Equity*, additionnées par pays et normalisées sur l'ensemble des 25 pays pour totaliser `1.0`). Cette composition actuelle est appliquée sur toute la période d'analyse.
+
 **Convention temporelle** : le portefeuille et ses poids décidés à la fin du mois $t$ s'appliquent au calcul du rendement du mois suivant $t+1$.
 
 Pour relancer le téléchargement et recalculer les fichiers :

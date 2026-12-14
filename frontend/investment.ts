@@ -34,15 +34,17 @@ export function renderInvestment(content: HTMLElement, data: WorkshopSnapshot) {
     composition.innerHTML = `
       <div class="table-scroll" tabindex="0" role="region" aria-label="${title.textContent}">
         <table class="book-table"><thead><tr><th scope="col">Ticker</th><th scope="col">Country</th>
-        <th scope="col" class="number">Weight</th><th scope="col" class="number">Return (1m)</th><th scope="col" class="number">Return (12m)</th></tr></thead><tbody></tbody></table>
+        <th scope="col" class="number">Weight</th><th scope="col" class="number">Benchmark weight</th><th scope="col" class="number">Active weight</th><th scope="col" class="number">Return (1m)</th><th scope="col" class="number">Return (12m)</th></tr></thead><tbody></tbody></table>
       </div>
       <div class="pagination"></div>`
     connectTable(composition, () => portfolio.etfHoldings, (row) => `
       <tr><th scope="row">${escape(row.ticker)}</th>
         <td>${escape(countryName(row.country))}</td>
         <td class="number">${(row.weight * 100).toFixed(2)}%</td>
+        <td class="number">${(row.benchmarkWeight * 100).toFixed(2)}%</td>
+        <td class="number"><span class="${row.activeWeight > 0 ? "up" : row.activeWeight < 0 ? "down" : ""}">${row.activeWeight >= 0 ? "+" : ""}${(row.activeWeight * 100).toFixed(2)}%</span></td>
         <td class="number">${(row.return1m * 100).toFixed(2)}%</td>
-        <td class="number">${(row.return1y * 100).toFixed(2)}%</td></tr>`, 5)
+        <td class="number">${(row.return1y * 100).toFixed(2)}%</td></tr>`, 7)
   }
 
   drawTable()
