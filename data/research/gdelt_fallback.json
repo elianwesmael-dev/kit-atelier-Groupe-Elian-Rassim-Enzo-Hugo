@@ -1,10 +1,90 @@
 {
-  "ES": {"tone": 1.45, "articlesCount": 1240, "recentArticles": [{"title": "Spain Economic Resilience Outpaces Regional Peers", "url": "https://example.com/spain-econ", "source": "Reuters", "date": "2026-12-11"}]},
-  "FR": {"tone": 0.85, "articlesCount": 2150, "recentArticles": [{"title": "France Industrial Output Steady Heading into Year-End", "url": "https://example.com/france-ind", "source": "Bloomberg", "date": "2026-12-11"}]},
-  "DE": {"tone": 0.40, "articlesCount": 3400, "recentArticles": [{"title": "Germany Manufacturing Sector Adapts to Global Supply Shift", "url": "https://example.com/germany-mfg", "source": "Financial Times", "date": "2026-12-11"}]},
-  "NL": {"tone": 1.10, "articlesCount": 980, "recentArticles": [{"title": "Netherlands Tech Hub Continues Strong Inflows", "url": "https://example.com/nl-tech", "source": "Dow Jones", "date": "2026-12-11"}]},
-  "IT": {"tone": -0.25, "articlesCount": 1450, "recentArticles": [{"title": "Italy Financial Sector Focuses on Cost Optimization", "url": "https://example.com/italy-fin", "source": "Reuters", "date": "2026-12-11"}]},
-  "PT": {"tone": 0.60, "articlesCount": 420, "recentArticles": [{"title": "Portugal Banking Sector Maintains Robust Capital Ratios", "url": "https://example.com/pt-bank", "source": "Bloomberg", "date": "2026-12-11"}]},
-  "BE": {"tone": 0.50, "articlesCount": 610, "recentArticles": [{"title": "Belgium Life Sciences and Pharma Leads Growth", "url": "https://example.com/be-pharma", "source": "Reuters", "date": "2026-12-11"}]},
-  "EM": {"tone": -0.45, "articlesCount": 4850, "recentArticles": [{"title": "Emerging Markets ETF Flows React to Currency Volatility", "url": "https://example.com/em-flows", "source": "Wall Street Journal", "date": "2026-12-11"}]}
+  "ES": {
+    "tone": 1.45,
+    "articlesCount": 1240,
+    "zScore": 1.2,
+    "intensityRatio": 1.3,
+    "themeScores": {"politics": 1.8, "centralBank": 1.1, "growth": 1.5},
+    "compositeScore": 72.5,
+    "signal": "Long",
+    "riskLevel": "Faible",
+    "recentArticles": [{"title": "Spain Economic Resilience Outpaces Regional Peers", "url": "https://example.com/spain-econ", "source": "Reuters", "date": "2026-12-11"}]
+  },
+  "FR": {
+    "tone": 0.85,
+    "articlesCount": 2150,
+    "zScore": 0.6,
+    "intensityRatio": 1.1,
+    "themeScores": {"politics": 0.5, "centralBank": 0.9, "growth": 1.2},
+    "compositeScore": 45.0,
+    "signal": "Long",
+    "riskLevel": "Modéré",
+    "recentArticles": [{"title": "France Industrial Output Steady Heading into Year-End", "url": "https://example.com/france-ind", "source": "Bloomberg", "date": "2026-12-11"}]
+  },
+  "DE": {
+    "tone": 0.40,
+    "articlesCount": 3400,
+    "zScore": 0.1,
+    "intensityRatio": 1.0,
+    "themeScores": {"politics": 0.0, "centralBank": 0.4, "growth": 0.6},
+    "compositeScore": 22.0,
+    "signal": "Neutre",
+    "riskLevel": "Modéré",
+    "recentArticles": [{"title": "Germany Manufacturing Sector Adapts to Global Supply Shift", "url": "https://example.com/germany-mfg", "source": "Financial Times", "date": "2026-12-11"}]
+  },
+  "NL": {
+    "tone": 1.10,
+    "articlesCount": 980,
+    "zScore": 0.9,
+    "intensityRatio": 1.2,
+    "themeScores": {"politics": 1.2, "centralBank": 1.0, "growth": 1.4},
+    "compositeScore": 60.0,
+    "signal": "Long",
+    "riskLevel": "Faible",
+    "recentArticles": [{"title": "Netherlands Tech Hub Continues Strong Inflows", "url": "https://example.com/nl-tech", "source": "Dow Jones", "date": "2026-12-11"}]
+  },
+  "IT": {
+    "tone": -0.25,
+    "articlesCount": 1450,
+    "zScore": -0.4,
+    "intensityRatio": 0.9,
+    "themeScores": {"politics": -0.5, "centralBank": -0.1, "growth": -0.2},
+    "compositeScore": -18.0,
+    "signal": "Neutre",
+    "riskLevel": "Élevé",
+    "recentArticles": [{"title": "Italy Financial Sector Focuses on Cost Optimization", "url": "https://example.com/italy-fin", "source": "Reuters", "date": "2026-12-11"}]
+  },
+  "PT": {
+    "tone": 0.60,
+    "articlesCount": 420,
+    "zScore": 0.5,
+    "intensityRatio": 1.0,
+    "themeScores": {"politics": 0.6, "centralBank": 0.5, "growth": 0.7},
+    "compositeScore": 38.0,
+    "signal": "Long",
+    "riskLevel": "Faible",
+    "recentArticles": [{"title": "Portugal Banking Sector Maintains Robust Capital Ratios", "url": "https://example.com/pt-bank", "source": "Bloomberg", "date": "2026-12-11"}]
+  },
+  "BE": {
+    "tone": 0.50,
+    "articlesCount": 610,
+    "zScore": 0.3,
+    "intensityRatio": 1.0,
+    "themeScores": {"politics": 0.4, "centralBank": 0.5, "growth": 0.6},
+    "compositeScore": 32.0,
+    "signal": "Long",
+    "riskLevel": "Faible",
+    "recentArticles": [{"title": "Belgium Life Sciences and Pharma Leads Growth", "url": "https://example.com/be-pharma", "source": "Reuters", "date": "2026-12-11"}]
+  },
+  "EM": {
+    "tone": -0.45,
+    "articlesCount": 4850,
+    "zScore": -1.1,
+    "intensityRatio": 1.8,
+    "themeScores": {"politics": -1.5, "centralBank": -0.8, "growth": -0.5},
+    "compositeScore": -65.0,
+    "signal": "Short",
+    "riskLevel": "Élevé",
+    "recentArticles": [{"title": "Emerging Markets ETF Flows React to Currency Volatility", "url": "https://example.com/em-flows", "source": "Wall Street Journal", "date": "2026-12-11"}]
+  }
 }

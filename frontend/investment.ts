@@ -105,7 +105,7 @@ export function renderInvestment(content: HTMLElement, data: WorkshopSnapshot) {
           <label>Sens<select id="decision-direction"><option value="">Tous les sens</option>${directions.map((d) => `<option value="${escape(d)}">${escape(d.toUpperCase())}</option>`).join("")}</select></label>
         </div>
         <div class="table-scroll" tabindex="0" role="region" aria-label="${title.textContent}">
-          <table class="book-table"><thead><tr><th scope="col">Position</th><th scope="col">Sens</th><th scope="col">Justification / Thèse</th><th scope="col">Sentiment GDELT</th><th scope="col" class="number">Impact exposition</th></tr></thead><tbody></tbody></table>
+          <table class="book-table"><thead><tr><th scope="col">Position</th><th scope="col">Sens</th><th scope="col">Justification / Thèse</th><th scope="col">Macro GDELT (Z, Intensité, Composite)</th><th scope="col" class="number">Impact exposition</th></tr></thead><tbody></tbody></table>
         </div>
         <div class="pagination"></div>`
       const searchInput = composition.querySelector<HTMLInputElement>("#decision-search")!
@@ -118,12 +118,34 @@ export function renderInvestment(content: HTMLElement, data: WorkshopSnapshot) {
           fold(`${pos.name} ${pos.issuerId} ${pos.thesis}`).includes(query))
       }, (pos) => {
         const gdelt = pos.gdelt
-        const toneVal = gdelt ? gdelt.tone : 0
-        const toneClass = toneVal > 0 ? "positive" : toneVal < 0 ? "negative" : "neutral"
-        const artCount = gdelt ? gdelt.articlesCount : 0
+        const comp = gdelt ? gdelt.compositeScore : 0
+        const compClass = comp > 0 ? "positive" : comp < 0 ? "negative" : "neutral"
+        const zScore = gdelt ? gdelt.zScore : 0
+        const intensity = gdelt ? gdelt.intensityRatio : 1
+        const sig = gdelt ? gdelt.signal : "Neutre"
+        const risk = gdelt ? gdelt.riskLevel : "Modéré"
+        const themes = gdelt && gdelt.themeScores ? gdelt.themeScores : { politics: 0, centralBank: 0, growth: 0 }
         const topArt = gdelt && gdelt.recentArticles && gdelt.recentArticles[0] ? gdelt.recentArticles[0] : null
-        const artHtml = topArt ? `<br/><small class="muted"><a href="${escape(topArt.url)}" target="_blank" rel="noopener noreferrer">${escape(topArt.title)} ↗</a> (${escape(topArt.source)})</small>` : ""
-        const gdeltCell = `<span>Tonalité : <strong class="${toneClass}">${toneVal > 0 ? "+" : ""}${toneVal}</strong> (${artCount} art.)</span>${artHtml}`
+        
+        const barWidth = Math.min(100, Math.abs(comp))
+        const barColor = comp > 0 ? "var(--positive, #10b981)" : "var(--negative, #ef4444)"
+        
+        const gdeltCell = `
+          <div style="font-size: 0.9em;">
+            <div><strong>Signal :</strong> ${escape(sig)} | <strong>Risque :</strong> ${escape(risk)}</div>
+            <div><strong>Z-Score :</strong> ${zScore > 0 ? "+" : ""}${zScore} | <strong>Intensité :</strong> ${intensity}×</div>
+            <div><strong>Composite :</strong> <span class="${compClass}"><strong>${comp > 0 ? "+" : ""}${comp}</strong></span></div>
+            <div style="background:#e5e7eb; border-radius:4px; height:6px; width:100%; margin:4px 0; overflow:hidden;">
+              <div style="background:${barColor}; width:${barWidth}%; height:100%;"></div>
+            </div>
+            <details style="margin-top:2px;">
+              <summary style="cursor:pointer; font-size:0.85em; color:var(--muted, #6b7280);">Détail thématiques & actus</summary>
+              <div style="padding-top:4px; font-size:0.85em;">
+                <div>Pol/Géo: ${themes.politics} | BC/Inf: ${themes.centralBank} | Croiss: ${themes.growth}</div>
+                ${topArt ? `<div><a href="${escape(topArt.url)}" target="_blank" rel="noopener noreferrer">${escape(topArt.title)} ↗</a> (${escape(topArt.source)})</div>` : ""}
+              </div>
+            </details>
+          </div>`
         return `
           <tr><th scope="row">${issuerLink(pos.issuerId, pos.name)}<small class="ticker">${escape(pos.issuerId)}</small></th>
           <td><span class="badge ${pos.direction}">${escape(pos.direction.toUpperCase())}</span></td>

@@ -8,6 +8,16 @@ export type GdeltArticle = {
 export type GdeltSentiment = {
   tone: number
   articlesCount: number
+  zScore: number
+  intensityRatio: number
+  themeScores: {
+    politics: number
+    centralBank: number
+    growth: number
+  }
+  compositeScore: number
+  signal: string
+  riskLevel: string
   recentArticles: GdeltArticle[]
 }
 
