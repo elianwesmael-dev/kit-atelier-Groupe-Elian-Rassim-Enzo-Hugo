@@ -162,7 +162,7 @@ def load_workshop(folder=DATA_DIR):
     constituents.sort(key=lambda row: -Decimal(row["weight"]))
     positions.sort(key=lambda row: -Decimal(row["weight"]))
     return {
-        "fund": {"name": "Model portfolio"},
+        "fund": {"name": "Fonds Long/Short Émergents"},
         "marketAsOf": max((row["closeDate"] for row in issuers.values() if row["closeDate"]), default=None),
         "portfolio": {
             "simulated": True,
