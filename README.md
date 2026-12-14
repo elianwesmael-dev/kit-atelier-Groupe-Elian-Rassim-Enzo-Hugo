@@ -41,6 +41,19 @@ npm run build
 
 Les [CSV de recherche](data/research/) sont inclus dans le clone. Ils donnent les indicateurs de synthèse des 209 émetteurs et les poids des 211 constituants du benchmark. Le fichier [positions.csv](data/research/positions.csv) contient 12 positions fictives. Le portefeuille est entièrement fictif. Le [dictionnaire](data/research/README.md) précise les colonnes, leurs unités et le traitement des données manquantes. Placez les exports dont l’usage est limité dans `data/local/`, en dehors du front public et selon les droits des sources. Gardez les clés d’API (modèles, fournisseurs de données) dans l’environnement de votre serveur ou de votre script local, jamais dans le code.
 
+### Données d'ETF pays émergents
+
+Le script `scripts/download_etf_data.py` (configuré via `scripts/config.py`) permet de télécharger depuis Yahoo Finance les cours journaliers ajustés de 10 ETF pays émergents et du benchmark `EEM` depuis 2018. Il génère :
+- `data/etf_returns.csv` : rendements mensuels (fin de mois, sans valeurs manquantes).
+- `data/weights.csv` : poids du portefeuille équipondéré rééquilibré mensuellement (exprimés en format décimal, par exemple `0.1000`, dont la somme vaut exactement `1.0` à chaque date).
+
+**Convention temporelle** : le portefeuille et ses poids décidés à la fin du mois $t$ s'appliquent au calcul du rendement du mois suivant $t+1$.
+
+Pour relancer le téléchargement et recalculer les fichiers :
+```sh
+python3 scripts/download_etf_data.py
+```
+
 ## Publier une démo
 
 Sur votre fork public, le propriétaire active **Actions**, puis choisit **GitHub Actions** dans **Settings → Pages → Build and deployment → Source**. Dans **Actions → Déployer sur GitHub Pages**, lancez **Run workflow** sur `main`.
