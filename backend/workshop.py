@@ -3,6 +3,7 @@ import json
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from backend.gdelt import fetch_gdelt_sentiment
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data" / "research"
@@ -166,6 +167,17 @@ def load_workshop(folder=DATA_DIR):
     for key, issuer in issuers.items():
         issuer["benchmarkWeight"] = format(index_weights[key], "f") if key in index_weights else None
         issuer["fundWeight"] = format(fund_weights[key], "f") if key in fund_weights else None
+
+    # GDELT sentiment integration for countries and portfolio positions
+    gdelt_cache = {}
+    country_keys = set(issuer["country"] for issuer in issuers.values() if issuer["country"]) | set(pos["country"] for pos in positions if pos["country"])
+    for c_code in country_keys:
+        gdelt_cache[c_code] = fetch_gdelt_sentiment(c_code)
+    gdelt_cache["EM"] = fetch_gdelt_sentiment("EM")
+
+    for pos in positions:
+        c_code = pos.get("country")
+        pos["gdelt"] = gdelt_cache.get(c_code, gdelt_cache["EM"])
 
     constituents.sort(key=lambda row: -Decimal(row["weight"]))
     positions.sort(key=lambda row: -Decimal(row["weight"]))

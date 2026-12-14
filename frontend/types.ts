@@ -1,3 +1,16 @@
+export type GdeltArticle = {
+  title: string
+  url: string
+  source: string
+  date: string
+}
+
+export type GdeltSentiment = {
+  tone: number
+  articlesCount: number
+  recentArticles: GdeltArticle[]
+}
+
 export type Issuer = {
   id: string
   name: string
@@ -42,6 +55,7 @@ export type Position = {
   direction: string
   thesis: string
   exposureImpact: string
+  gdelt?: GdeltSentiment
 }
 
 export type Exposure = {

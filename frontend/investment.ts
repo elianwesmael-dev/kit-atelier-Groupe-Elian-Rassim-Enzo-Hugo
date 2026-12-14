@@ -105,7 +105,7 @@ export function renderInvestment(content: HTMLElement, data: WorkshopSnapshot) {
           <label>Sens<select id="decision-direction"><option value="">Tous les sens</option>${directions.map((d) => `<option value="${escape(d)}">${escape(d.toUpperCase())}</option>`).join("")}</select></label>
         </div>
         <div class="table-scroll" tabindex="0" role="region" aria-label="${title.textContent}">
-          <table class="book-table"><thead><tr><th scope="col">Position</th><th scope="col">Sens</th><th scope="col">Justification / Thèse</th><th scope="col" class="number">Impact exposition</th></tr></thead><tbody></tbody></table>
+          <table class="book-table"><thead><tr><th scope="col">Position</th><th scope="col">Sens</th><th scope="col">Justification / Thèse</th><th scope="col">Sentiment GDELT</th><th scope="col" class="number">Impact exposition</th></tr></thead><tbody></tbody></table>
         </div>
         <div class="pagination"></div>`
       const searchInput = composition.querySelector<HTMLInputElement>("#decision-search")!
@@ -116,11 +116,21 @@ export function renderInvestment(content: HTMLElement, data: WorkshopSnapshot) {
         return portfolio.positions.filter((pos) =>
           (!dirSelect.value || pos.direction === dirSelect.value) &&
           fold(`${pos.name} ${pos.issuerId} ${pos.thesis}`).includes(query))
-      }, (pos) => `
-        <tr><th scope="row">${issuerLink(pos.issuerId, pos.name)}<small class="ticker">${escape(pos.issuerId)}</small></th>
-        <td><span class="badge ${pos.direction}">${escape(pos.direction.toUpperCase())}</span></td>
-        <td>${escape(pos.thesis)}</td>
-        <td class="number">${escape(pos.exposureImpact)}</td></tr>`, 4)
+      }, (pos) => {
+        const gdelt = pos.gdelt
+        const toneVal = gdelt ? gdelt.tone : 0
+        const toneClass = toneVal > 0 ? "positive" : toneVal < 0 ? "negative" : "neutral"
+        const artCount = gdelt ? gdelt.articlesCount : 0
+        const topArt = gdelt && gdelt.recentArticles && gdelt.recentArticles[0] ? gdelt.recentArticles[0] : null
+        const artHtml = topArt ? `<br/><small class="muted"><a href="${escape(topArt.url)}" target="_blank" rel="noopener noreferrer">${escape(topArt.title)} ↗</a> (${escape(topArt.source)})</small>` : ""
+        const gdeltCell = `<span>Tonalité : <strong class="${toneClass}">${toneVal > 0 ? "+" : ""}${toneVal}</strong> (${artCount} art.)</span>${artHtml}`
+        return `
+          <tr><th scope="row">${issuerLink(pos.issuerId, pos.name)}<small class="ticker">${escape(pos.issuerId)}</small></th>
+          <td><span class="badge ${pos.direction}">${escape(pos.direction.toUpperCase())}</span></td>
+          <td>${escape(pos.thesis)}</td>
+          <td>${gdeltCell}</td>
+          <td class="number">${escape(pos.exposureImpact)}</td></tr>`
+      }, 5)
       searchInput.addEventListener("input", updateDecisions)
       dirSelect.addEventListener("change", updateDecisions)
     } else {
