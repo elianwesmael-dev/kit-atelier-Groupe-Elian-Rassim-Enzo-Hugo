@@ -41,6 +41,14 @@ export type Position = {
   activeWeight: number
 }
 
+export type ETFPosition = {
+  ticker: string
+  country: string
+  weight: number
+  return1m: number
+  return1y: number
+}
+
 export type Exposure = {
   key: string | null
   fundWeight: number
@@ -49,11 +57,16 @@ export type Exposure = {
 }
 
 export type WorkshopSnapshot = {
-  fund: { name: string }
+  fund: {
+    name: string
+    cumulativePerformance: number
+    annualizedPerformance: number
+  }
   portfolio: {
     simulated: boolean
     totalWeight: number
     positions: Position[]
+    etfHoldings: ETFPosition[]
     exposures: { sectors: Exposure[]; countries: Exposure[] }
   }
   marketAsOf: string | null
@@ -63,6 +76,8 @@ export type WorkshopSnapshot = {
     totalWeight: number
     matched: number
     constituents: Constituent[]
+    cumulativePerformance: number
+    annualizedPerformance: number
   }
   issuers: Issuer[]
 }

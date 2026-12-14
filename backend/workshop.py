@@ -3,9 +3,11 @@ import json
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from .performance import compute_fund_returns, cumulative_performance, annualized_performance, trailing_12m_performance
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data" / "research"
+DATA_ROOT = ROOT / "data"
 OUTPUT = ROOT / "dist" / "api" / "workshop.json"
 
 ISSUER_FIELDS = {
@@ -94,6 +96,55 @@ def exposure(positions, constituents, field):
 
 
 def load_workshop(folder=DATA_DIR):
+    # Charger également etf_returns.csv et weights.csv depuis DATA_ROOT
+    etf_returns_path = DATA_ROOT / "etf_returns.csv"
+    weights_path = DATA_ROOT / "weights.csv"
+
+    etf_returns_rows = read_table(etf_returns_path, ("date", "ticker", "return")) if etf_returns_path.exists() else []
+    weights_rows = read_table(weights_path, ("date", "ticker", "country", "weight")) if weights_path.exists() else []
+
+    fund_monthly = compute_fund_returns(weights_rows, etf_returns_rows)
+    fund_cumul = cumulative_performance(fund_monthly)
+    fund_ann = annualized_performance(fund_cumul, len(fund_monthly))
+
+    # Benchmark EEM performance
+    eem_returns = [r for r in etf_returns_rows if r["ticker"].strip() == "EEM"]
+    eem_monthly = [{"date": r["date"], "return": Decimal(r["return"])} for r in eem_returns]
+    eem_cumul = cumulative_performance(eem_monthly)
+    eem_ann = annualized_performance(eem_cumul, len(eem_monthly))
+
+    # Dernières positions ETF (dernière date de weights.csv)
+    latest_weights_date = max((row["date"].strip() for row in weights_rows), default=None)
+    latest_weights = [row for row in weights_rows if row["date"].strip() == latest_weights_date] if latest_weights_date else []
+
+    # Derniers rendements 1m et 12m par ticker
+    latest_returns_date = max((row["date"].strip() for row in etf_returns_rows), default=None)
+    latest_etf_returns = {row["ticker"].strip(): Decimal(row["return"].strip()) for row in etf_returns_rows if row["date"].strip() == latest_returns_date} if latest_returns_date else {}
+
+    # Calcul du return 12m pour chaque ETF
+    etf_12m_returns = {}
+    tickers = set(row["ticker"].strip() for row in weights_rows)
+    for ticker in tickers:
+        t_returns = [r for r in etf_returns_rows if r["ticker"].strip() == ticker]
+        t_monthly = [{"date": r["date"], "return": Decimal(r["return"])} for r in t_returns]
+        etf_12m_returns[ticker] = trailing_12m_performance(t_monthly)
+
+    etf_positions = []
+    for w_row in latest_weights:
+        ticker = w_row["ticker"].strip()
+        country = w_row["country"].strip()
+        weight_val = Decimal(w_row["weight"].strip())
+        return_1m = latest_etf_returns.get(ticker, Decimal("0"))
+        return_12m = etf_12m_returns.get(ticker, Decimal("0"))
+        etf_positions.append({
+            "ticker": ticker,
+            "country": country,
+            "weight": float(weight_val),
+            "return1m": float(return_1m),
+            "return1y": float(return_12m),
+        })
+    etf_positions.sort(key=lambda x: -x["weight"])
+
     universe = indexed(read_table(folder / "universe.csv", ("issuer_id", "name")), "issuer_id", "universe.csv")
     benchmark = indexed(
         read_table(folder / "benchmark.csv", ("issuer_id", "reference_key", "name", "weight_pct", "match_status")),
@@ -162,12 +213,17 @@ def load_workshop(folder=DATA_DIR):
     constituents.sort(key=lambda row: -Decimal(row["weight"]))
     positions.sort(key=lambda row: -Decimal(row["weight"]))
     return {
-        "fund": {"name": "Fonds Long/Short Émergents"},
+        "fund": {
+            "name": "Fonds Long/Short Émergents",
+            "cumulativePerformance": float(fund_cumul),
+            "annualizedPerformance": float(fund_ann),
+        },
         "marketAsOf": max((row["closeDate"] for row in issuers.values() if row["closeDate"]), default=None),
         "portfolio": {
             "simulated": True,
             "totalWeight": float(total_fund_weight),
             "positions": positions,
+            "etfHoldings": etf_positions,
             "exposures": {
                 "sectors": exposure(positions, constituents, "sector"),
                 "countries": exposure(positions, constituents, "country"),
@@ -179,6 +235,8 @@ def load_workshop(folder=DATA_DIR):
             "totalWeight": float(sum(Decimal(row["weight"]) for row in constituents)),
             "matched": sum(row["issuerId"] is not None for row in constituents),
             "constituents": constituents,
+            "cumulativePerformance": float(eem_cumul),
+            "annualizedPerformance": float(eem_ann),
         },
         "issuers": sorted(issuers.values(), key=lambda row: row["name"].casefold()),
     }
