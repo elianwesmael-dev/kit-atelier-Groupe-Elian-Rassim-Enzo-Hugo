@@ -3,7 +3,7 @@ import json
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from .performance import compute_fund_returns, cumulative_performance, annualized_performance, trailing_12m_performance
+from .performance import compute_fund_returns, cumulative_performance, annualized_performance, trailing_12m_performance, compute_active_weight
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data" / "research"
@@ -96,7 +96,11 @@ def exposure(positions, constituents, field):
 
 
 def load_workshop(folder=DATA_DIR):
-    # Charger également etf_returns.csv et weights.csv depuis DATA_ROOT
+    # Charger également data/benchmark_weights.csv
+    benchmark_weights_path = DATA_ROOT / "benchmark_weights.csv"
+    benchmark_weights_rows = read_table(benchmark_weights_path, ("as_of", "country", "weight")) if benchmark_weights_path.exists() else []
+    benchmark_weights_map = {row["country"].strip(): Decimal(row["weight"].strip()) for row in benchmark_weights_rows}
+    benchmark_as_of = benchmark_weights_rows[0]["as_of"].strip() if benchmark_weights_rows else "2026-12-11"
     etf_returns_path = DATA_ROOT / "etf_returns.csv"
     weights_path = DATA_ROOT / "weights.csv"
 
@@ -113,7 +117,7 @@ def load_workshop(folder=DATA_DIR):
     eem_cumul = cumulative_performance(eem_monthly)
     eem_ann = annualized_performance(eem_cumul, len(eem_monthly))
 
-    # Dernières positions ETF (dernière date de weights.csv)
+    # Dernières positions ETF (dernière date de weights.csv) et association du benchmark weight et active weight
     latest_weights_date = max((row["date"].strip() for row in weights_rows), default=None)
     latest_weights = [row for row in weights_rows if row["date"].strip() == latest_weights_date] if latest_weights_date else []
 
@@ -134,12 +138,16 @@ def load_workshop(folder=DATA_DIR):
         ticker = w_row["ticker"].strip()
         country = w_row["country"].strip()
         weight_val = Decimal(w_row["weight"].strip())
+        bm_weight_val = benchmark_weights_map.get(country, Decimal("0"))
+        active_weight_val = compute_active_weight(weight_val, bm_weight_val)
         return_1m = latest_etf_returns.get(ticker, Decimal("0"))
         return_12m = etf_12m_returns.get(ticker, Decimal("0"))
         etf_positions.append({
             "ticker": ticker,
             "country": country,
             "weight": float(weight_val),
+            "benchmarkWeight": float(bm_weight_val),
+            "activeWeight": float(active_weight_val),
             "return1m": float(return_1m),
             "return1y": float(return_12m),
         })
