@@ -64,6 +64,7 @@ export function renderInvestment(content: HTMLElement, data: WorkshopSnapshot) {
           <h2 id="holdings-title">Portfolio holdings</h2>
           <div class="segments" role="group" aria-label="Holdings view">
             <button type="button" aria-pressed="true" data-book="fund">Portfolio</button>
+            <button type="button" aria-pressed="false" data-book="decisions">Decisions</button>
             <button type="button" aria-pressed="false" data-book="benchmark">Benchmark</button>
           </div>
         </header>
@@ -79,26 +80,56 @@ export function renderInvestment(content: HTMLElement, data: WorkshopSnapshot) {
   const title = content.querySelector<HTMLElement>("#holdings-title")!
   const buttons = content.querySelectorAll<HTMLButtonElement>("[data-book]")
 
-  function drawTable(showBenchmark: boolean) {
-    title.textContent = showBenchmark ? "Benchmark constituents" : "Portfolio holdings"
+  function drawTable(mode: "fund" | "benchmark" | "decisions") {
+    title.textContent = mode === "benchmark" ? "Benchmark constituents" : mode === "decisions" ? "Prises de décision (Long/Short)" : "Portfolio holdings"
     buttons.forEach((button) => {
-      button.setAttribute("aria-pressed", String((button.dataset.book === "benchmark") === showBenchmark))
+      button.setAttribute("aria-pressed", String(button.dataset.book === mode))
     })
-    const extraColumns = showBenchmark ? ""
-      : '<th scope="col" class="number">Benchmark</th><th scope="col" class="number">Active weight</th>'
-    composition.innerHTML = `
-      <div class="table-scroll" tabindex="0" role="region" aria-label="${title.textContent}">
-        <table class="book-table"><thead><tr><th scope="col">Issuer</th><th scope="col" class="book-classification">Sector</th>
-        <th scope="col" class="number">Weight</th>${extraColumns}</tr></thead><tbody></tbody></table>
-      </div>
-      <div class="pagination"></div>`
-    if (showBenchmark) {
+    if (mode === "benchmark") {
+      composition.innerHTML = `
+        <div class="table-scroll" tabindex="0" role="region" aria-label="${title.textContent}">
+          <table class="book-table"><thead><tr><th scope="col">Issuer</th><th scope="col" class="book-classification">Sector</th>
+          <th scope="col" class="number">Weight</th></tr></thead><tbody></tbody></table>
+        </div>
+        <div class="pagination"></div>`
       connectTable(composition, () => benchmark.constituents, (row) => `
         <tr><th scope="row">${row.issuerId ? issuerLink(row.issuerId, row.name) : escape(row.name)}
           <small class="ticker">${row.issuerId ? escape(countryName(row.country)) : "No FMP profile"}</small></th>
           <td class="book-classification">${escape(sectorName(row.sector))}</td>
           <td class="number">${quantity(row.weight, "%")}</td></tr>`, 3)
+    } else if (mode === "decisions") {
+      const directions = [...new Set(portfolio.positions.map((p) => p.direction))].sort()
+      composition.innerHTML = `
+        <div class="filters" style="margin-bottom: 1rem;">
+          <label>Filter<input id="decision-search" type="search" placeholder="Position, ticker or thesis" autocomplete="off"></label>
+          <label>Sens<select id="decision-direction"><option value="">Tous les sens</option>${directions.map((d) => `<option value="${escape(d)}">${escape(d.toUpperCase())}</option>`).join("")}</select></label>
+        </div>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="${title.textContent}">
+          <table class="book-table"><thead><tr><th scope="col">Position</th><th scope="col">Sens</th><th scope="col">Justification / Thèse</th><th scope="col" class="number">Impact exposition</th></tr></thead><tbody></tbody></table>
+        </div>
+        <div class="pagination"></div>`
+      const searchInput = composition.querySelector<HTMLInputElement>("#decision-search")!
+      const dirSelect = composition.querySelector<HTMLSelectElement>("#decision-direction")!
+      const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("en-GB")
+      const updateDecisions = connectTable(composition, () => {
+        const query = fold(searchInput.value.trim())
+        return portfolio.positions.filter((pos) =>
+          (!dirSelect.value || pos.direction === dirSelect.value) &&
+          fold(`${pos.name} ${pos.issuerId} ${pos.thesis}`).includes(query))
+      }, (pos) => `
+        <tr><th scope="row">${issuerLink(pos.issuerId, pos.name)}<small class="ticker">${escape(pos.issuerId)}</small></th>
+        <td><span class="badge ${pos.direction}">${escape(pos.direction.toUpperCase())}</span></td>
+        <td>${escape(pos.thesis)}</td>
+        <td class="number">${escape(pos.exposureImpact)}</td></tr>`, 4)
+      searchInput.addEventListener("input", updateDecisions)
+      dirSelect.addEventListener("change", updateDecisions)
     } else {
+      composition.innerHTML = `
+        <div class="table-scroll" tabindex="0" role="region" aria-label="${title.textContent}">
+          <table class="book-table"><thead><tr><th scope="col">Issuer</th><th scope="col" class="book-classification">Sector</th>
+          <th scope="col" class="number">Weight</th><th scope="col" class="number">Benchmark</th><th scope="col" class="number">Active weight</th></tr></thead><tbody></tbody></table>
+        </div>
+        <div class="pagination"></div>`
       connectTable(composition, () => portfolio.positions, (row) => `
         <tr><th scope="row">${issuerLink(row.issuerId, row.name)}<small class="ticker">${escape(row.issuerId)} · ${escape(countryName(row.country))}</small></th>
           <td class="book-classification">${escape(sectorName(row.sector))}</td><td class="number">${quantity(row.weight, "%")}</td>
@@ -106,6 +137,6 @@ export function renderInvestment(content: HTMLElement, data: WorkshopSnapshot) {
     }
   }
 
-  buttons.forEach((button) => button.addEventListener("click", () => drawTable(button.dataset.book === "benchmark")))
-  drawTable(false)
+  buttons.forEach((button) => button.addEventListener("click", () => drawTable((button.dataset.book as "fund" | "benchmark" | "decisions") || "fund")))
+  drawTable("fund")
 }

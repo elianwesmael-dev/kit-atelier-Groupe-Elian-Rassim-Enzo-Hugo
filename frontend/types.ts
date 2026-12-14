@@ -39,6 +39,9 @@ export type Position = {
   weight: string
   benchmarkWeight: string
   activeWeight: number
+  direction: string
+  thesis: string
+  exposureImpact: string
 }
 
 export type Exposure = {

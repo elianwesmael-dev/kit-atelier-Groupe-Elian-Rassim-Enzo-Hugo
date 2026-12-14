@@ -45,12 +45,14 @@ class WorkshopTests(unittest.TestCase):
         for filename, old, new, error in cases:
             with self.subTest(filename=filename, new=new), tempfile.TemporaryDirectory() as tmp:
                 folder = Path(tmp)
-                for name in ("positions.csv", "benchmark.csv", "universe.csv"):
-                    contents = (DATA_DIR / name).read_text(encoding="utf-8")
-                    if name == filename:
-                        self.assertIn(old, contents)
-                        contents = contents.replace(old, new, 1)
-                    (folder / name).write_text(contents, encoding="utf-8")
+                for name in ("positions.csv", "benchmark.csv", "universe.csv", "decisions.csv"):
+                    path_src = DATA_DIR / name
+                    if path_src.exists():
+                        contents = path_src.read_text(encoding="utf-8")
+                        if name == filename:
+                            self.assertIn(old, contents)
+                            contents = contents.replace(old, new, 1)
+                        (folder / name).write_text(contents, encoding="utf-8")
                 with self.assertRaisesRegex(ValueError, error):
                     load_workshop(folder)
 

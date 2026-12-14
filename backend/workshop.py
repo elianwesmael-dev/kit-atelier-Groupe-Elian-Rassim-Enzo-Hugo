@@ -100,6 +100,8 @@ def load_workshop(folder=DATA_DIR):
         "reference_key", "benchmark.csv",
     )
     holdings = indexed(read_table(folder / "positions.csv", ("issuer_id", "weight_pct")), "issuer_id", "positions.csv")
+    decisions_rows = read_table(folder / "decisions.csv", ("issuer_id", "direction", "thesis", "exposure_impact")) if (folder / "decisions.csv").exists() else []
+    decisions_map = indexed(decisions_rows, "issuer_id", "decisions.csv") if decisions_rows else {}
 
     issuers = {}
     for key, row in universe.items():
@@ -142,6 +144,9 @@ def load_workshop(folder=DATA_DIR):
         fund_weights[key] = percent
         issuer = issuers[key]
         index_weight = index_weights.get(key, Decimal(0))
+        decision = decisions_map.get(key)
+        if not decision:
+            raise ValueError(f"Émetteur absent de decisions.csv dans positions.csv ({key}).")
         positions.append({
             "issuerId": key,
             "name": issuer["name"],
@@ -150,6 +155,9 @@ def load_workshop(folder=DATA_DIR):
             "weight": format(percent, "f"),
             "benchmarkWeight": format(index_weight, "f"),
             "activeWeight": float(percent - index_weight),
+            "direction": decision["direction"].strip(),
+            "thesis": decision["thesis"].strip(),
+            "exposureImpact": decision["exposure_impact"].strip(),
         })
 
     total_fund_weight = sum(fund_weights.values())
