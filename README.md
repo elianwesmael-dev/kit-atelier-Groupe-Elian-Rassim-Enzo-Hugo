@@ -71,3 +71,12 @@ Le job publie le dossier `dist/`. Son résultat contient le lien public. Les mer
 ## Soutenance de janvier
 
 Présentez votre projet sur un cas concret : le problème choisi, ce que vous avez construit, comment vérifier un résultat important et quel choix a le plus compté. Pour la séance de démarrage, visez un premier parcours utilisable et une PR qui permet de reprendre le travail.
+
+## Univers d'ETF : fonds et attribution
+
+`data/etf_universe.csv` liste chaque ETF avec son rôle :
+- `fund` : les 7 ETF détenus par le fonds (EWY, EWT, EWZ, EWW, INDA, UAE, THD), seuls utilisés pour les poids et les performances ;
+- `attribution` : MCHI (Chine), KSA (Arabie saoudite), EZA (Afrique du Sud), EIDO (Indonésie), téléchargés uniquement pour l'attribution Brinson, avec un poids fonds nul ;
+- `benchmark` : EEM.
+
+Les pays du MSCI EM sans ETF sont regroupés dans « Autres » (environ 6 % de l'indice). Pour vérifier que les performances du fonds sont inchangées : `python3 -m scripts.check_factsheet`.

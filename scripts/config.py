@@ -12,6 +12,12 @@ TICKERS_CONFIG = {
     "THD": "Thailand",
 }
 
-BENCHMARK_TICKER = "EEM"
+ATTRIBUTION_TICKERS_CONFIG = {
+    "MCHI": "China",
+    "KSA": "Saudi Arabia",
+    "EZA": "South Africa",
+    "EIDO": "Indonesia",
+}
 
+BENCHMARK_TICKER = "EEM"
 START_DATE = "2019-12-01"
