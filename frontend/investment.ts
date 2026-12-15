@@ -1,22 +1,49 @@
-import type { WorkshopSnapshot } from "./types.ts"
+import type { WorkshopSnapshot, StrategyData } from "./types.ts"
 import { countryName, escape, quantity } from "./format.ts"
 import { connectTable, metric } from "./view.ts"
 
 export function renderInvestment(content: HTMLElement, data: WorkshopSnapshot) {
-  const { benchmark, portfolio, performanceAttribution } = data
+  const { benchmark } = data
+  const strategies = (data.strategies || {
+    max_sharpe_lo: {
+      cumulativePerformance: data.fund.cumulativePerformance,
+      annualizedPerformance: data.fund.annualizedPerformance,
+      portfolio: data.portfolio,
+      performanceAttribution: data.performanceAttribution,
+    },
+    max_sharpe_ls: {
+      cumulativePerformance: 0,
+      annualizedPerformance: 0,
+      portfolio: { simulated: true, totalWeight: 100, etfHoldings: [] },
+      performanceAttribution: data.performanceAttribution,
+    },
+    equal_weight: {
+      cumulativePerformance: 0,
+      annualizedPerformance: 0,
+      portfolio: { simulated: true, totalWeight: 100, etfHoldings: [] },
+      performanceAttribution: data.performanceAttribution,
+    },
+  }) as Record<string, StrategyData>
+
+  let currentKey = data.defaultStrategy || "max_sharpe_lo"
+
   content.innerHTML = `
     <div class="heading investment-heading">
-      <div><h1>${escape(data.fund.name)}</h1><p>${portfolio.etfHoldings.length} ETF pays · équipondéré · données Yahoo Finance</p></div>
-      <dl class="reference"><div><dt>Benchmark</dt><dd>MSCI EM (EEM)</dd></div>
+      <div>
+        <h1 id="inv-title">Fonds ETF Pays Émergents</h1>
+        <p id="inv-subtitle"></p>
+      </div>
+      <dl class="reference">
+        <div><dt>Benchmark</dt><dd>MSCI EM (EEM)</dd></div>
       </dl>
     </div>
-    <dl class="metrics" aria-label="Portfolio and benchmark statistics">
-      ${metric("Positions", quantity(portfolio.etfHoldings.length))}
-      ${metric("Cumulative performance (Fund)", quantity(data.fund.cumulativePerformance * 100, "%"))}
-      ${metric("Annualized performance (Fund)", quantity(data.fund.annualizedPerformance * 100, "%"))}
-      ${metric("Cumulative performance (EEM)", quantity(benchmark.cumulativePerformance * 100, "%"))}
-      ${metric("Annualized performance (EEM)", quantity(benchmark.annualizedPerformance * 100, "%"))}
-    </dl>
+    <div style="margin-bottom: 1.5rem; display: flex; gap: 0.5rem;" aria-label="Sélecteur de stratégie">
+      <button class="button ${currentKey === 'max_sharpe_lo' ? 'primary' : 'secondary'}" data-strategy="max_sharpe_lo">Max Sharpe LO</button>
+      <button class="button ${currentKey === 'max_sharpe_ls' ? 'primary' : 'secondary'}" data-strategy="max_sharpe_ls">Max Sharpe LS</button>
+      <button class="button ${currentKey === 'equal_weight' ? 'primary' : 'secondary'}" data-strategy="equal_weight">Équipondéré</button>
+    </div>
+    <div id="exposures-container"></div>
+    <dl class="metrics" id="inv-metrics" aria-label="Portfolio and benchmark statistics"></dl>
     <div class="book-grid single-column">
       <section class="panel book-panel" aria-labelledby="holdings-title">
         <header class="panel-header panel-heading">
@@ -25,37 +52,94 @@ export function renderInvestment(content: HTMLElement, data: WorkshopSnapshot) {
         <div id="book-table"></div>
       </section>
       <section class="panel book-panel" aria-labelledby="attribution-title">
-        <header class="panel-header panel-heading">
-          <h2 id="attribution-title">Attribution de performance (Brinson) — ${performanceAttribution.nMonths} derniers mois</h2>
+        <header class="panel-header panel-heading" id="attribution-header">
+          <h2 id="attribution-title">Attribution de performance (Brinson)</h2>
         </header>
         <div id="attribution-table"></div>
       </section>
     </div>`
 
+  const titleEl = content.querySelector<HTMLElement>("#inv-title")!
+  const subtitleEl = content.querySelector<HTMLElement>("#inv-subtitle")!
+  const metricsEl = content.querySelector<HTMLElement>("#inv-metrics")!
+  const exposuresContainer = content.querySelector<HTMLElement>("#exposures-container")!
   const composition = content.querySelector<HTMLElement>("#book-table")!
-  const title = content.querySelector<HTMLElement>("#holdings-title")!
+  const holdingsTitle = content.querySelector<HTMLElement>("#holdings-title")!
+  const attributionHeader = content.querySelector<HTMLElement>("#attribution-header")!
   const attributionContainer = content.querySelector<HTMLElement>("#attribution-table")!
+  const buttons = content.querySelectorAll<HTMLButtonElement>("[data-strategy]")
 
-  function drawTable() {
-    title.textContent = "Portfolio holdings"
+  function strategyName(key: string): string {
+    if (key === "max_sharpe_lo") return "Max Sharpe LO"
+    if (key === "max_sharpe_ls") return "Max Sharpe LS"
+    if (key === "equal_weight") return "Équipondéré"
+    return key
+  }
+
+  function updateView(key: string) {
+    currentKey = key
+    const strat: StrategyData = strategies[key as keyof typeof strategies]
+    const holdings = strat.portfolio.etfHoldings
+    const attr = strat.performanceAttribution
+
+    // Update buttons styling
+    buttons.forEach(btn => {
+      if (btn.dataset.strategy === key) {
+        btn.classList.add("primary")
+        btn.classList.remove("secondary")
+      } else {
+        btn.classList.remove("primary")
+        btn.classList.add("secondary")
+      }
+    })
+
+    // Title & Subtitle
+    titleEl.textContent = "Fonds ETF Pays Émergents"
+    subtitleEl.textContent = `${holdings.length} ETF pays · ${strategyName(key)} · données Yahoo Finance`
+
+    // Exposures cards for LS only
+    if (key === "max_sharpe_ls" && strat.portfolio.exposures) {
+      const exp = strat.portfolio.exposures
+      exposuresContainer.innerHTML = `
+        <dl class="metrics" aria-label="Expositions Long/Short" style="margin-bottom: 1.5rem;">
+          ${metric("Exposition longue", (exp.long * 100).toFixed(2) + "%")}
+          ${metric("Exposition courte", (exp.short * 100).toFixed(2) + "%")}
+          ${metric("Exposition nette", (exp.net * 100).toFixed(2) + "%")}
+          ${metric("Exposition brute", (exp.gross * 100).toFixed(2) + "%")}
+        </dl>
+        <p style="margin-top: -1rem; margin-bottom: 1.5rem; font-size: 0.85rem; color: var(--muted);">Poids cibles au dernier rééquilibrage</p>`
+    } else {
+      exposuresContainer.innerHTML = ""
+    }
+
+    // Metrics
+    metricsEl.innerHTML = `
+      ${metric("Positions", quantity(holdings.length))}
+      ${metric("Cumulative performance (Fund)", quantity(strat.cumulativePerformance * 100, "%"))}
+      ${metric("Annualized performance (Fund)", quantity(strat.annualizedPerformance * 100, "%"))}
+      ${metric("Cumulative performance (EEM)", quantity(benchmark.cumulativePerformance * 100, "%"))}
+      ${metric("Annualized performance (EEM)", quantity(benchmark.annualizedPerformance * 100, "%"))}`
+
+    // Holdings Table
+    holdingsTitle.textContent = "Portfolio holdings"
     composition.innerHTML = `
-      <div class="table-scroll" tabindex="0" role="region" aria-label="${title.textContent}">
+      <div class="table-scroll" tabindex="0" role="region" aria-label="${holdingsTitle.textContent}">
         <table class="book-table"><thead><tr><th scope="col">Ticker</th><th scope="col">Country</th>
         <th scope="col" class="number">Weight</th><th scope="col" class="number">Benchmark weight</th><th scope="col" class="number">Active weight</th><th scope="col" class="number">Return (1m)</th><th scope="col" class="number">Return (12m)</th></tr></thead><tbody></tbody></table>
       </div>
       <div class="pagination"></div>`
-    connectTable(composition, () => portfolio.etfHoldings, (row) => `
+    connectTable(composition, () => holdings, (row) => `
       <tr><th scope="row">${escape(row.ticker)}</th>
         <td>${escape(countryName(row.country))}</td>
-        <td class="number">${(row.weight * 100).toFixed(2)}%</td>
+        <td class="number"><span class="${row.weight > 0 ? "" : row.weight < 0 ? "down" : ""}">${row.weight > 0 ? "+" : ""}${row.weight < 0 ? "-" : ""}${Math.abs(row.weight * 100).toFixed(2)}%</span></td>
         <td class="number">${(row.benchmarkWeight * 100).toFixed(2)}%</td>
         <td class="number"><span class="${row.activeWeight > 0 ? "up" : row.activeWeight < 0 ? "down" : ""}">${row.activeWeight >= 0 ? "+" : ""}${(row.activeWeight * 100).toFixed(2)}%</span></td>
         <td class="number">${(row.return1m * 100).toFixed(2)}%</td>
         <td class="number">${(row.return1y * 100).toFixed(2)}%</td></tr>`, 7)
-  }
 
-  function drawAttributionTable() {
-    const countriesList = Object.values(performanceAttribution.countries).sort((a, b) => b.totalAllocationEffect - a.totalAllocationEffect)
+    // Attribution Table
+    attributionHeader.innerHTML = `<h2 id="attribution-title">Attribution de performance (Brinson) — ${attr.nMonths} derniers mois</h2>`
+    const countriesList = Object.values(attr.countries).sort((a, b) => b.totalAllocationEffect - a.totalAllocationEffect)
     attributionContainer.innerHTML = `
       <div class="table-scroll" tabindex="0" role="region" aria-label="Attribution de performance">
         <table class="book-table">
@@ -84,11 +168,19 @@ export function renderInvestment(content: HTMLElement, data: WorkshopSnapshot) {
         </table>
       </div>
       <div style="padding: 1rem; font-size: 0.9rem; color: var(--muted);">
-        <p>Somme des effets = somme des écarts mensuels fonds − EEM : ${(performanceAttribution.sumEffects * 100).toFixed(2)} %</p>
+        <p>Somme des effets = somme des écarts mensuels fonds − EEM : ${(attr.sumEffects * 100).toFixed(2)} %</p>
         <p style="margin-top: 0.5rem; font-size: 0.85rem;">Approximation arithmétique, différente de l'écart de performance cumulée affiché en haut. Poids du benchmark reconstitués par dérive depuis la composition iShares du 11/12/2026. Effet sélection nul par construction (chaque ETF réplique l'indice de son pays).</p>
       </div>`
   }
 
-  drawTable()
-  drawAttributionTable()
+  buttons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      const stratKey = btn.dataset.strategy
+      if (stratKey) {
+        updateView(stratKey)
+      }
+    })
+  })
+
+  updateView(currentKey)
 }
