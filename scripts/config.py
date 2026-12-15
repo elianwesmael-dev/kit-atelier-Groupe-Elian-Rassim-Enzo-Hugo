@@ -3,18 +3,15 @@ Configuration des tickers et pays pour le téléchargement des ETF pays émergen
 """
 
 TICKERS_CONFIG = {
-    "MCHI": "China",
-    "INDA": "India",
-    "EWT": "Taiwan",
     "EWY": "South Korea",
+    "EWT": "Taiwan",
     "EWZ": "Brazil",
-    "KSA": "Saudi Arabia",
-    "EZA": "South Africa",
     "EWW": "Mexico",
-    "EIDO": "Indonesia",
+    "INDA": "India",
+    "UAE": "United Arab Emirates",
     "THD": "Thailand",
 }
 
 BENCHMARK_TICKER = "EEM"
 
-START_DATE = "2018-01-01"
+START_DATE = "2019-12-01"
