@@ -58,6 +58,18 @@ export type Exposure = {
   activeWeight: number
 }
 
+export type PerformanceAttribution = {
+  countries: Record<string, {
+    country: string
+    averageActiveWeight: number
+    cumulativeReturn: number
+    totalAllocationEffect: number
+  }>
+  sumEffects: number
+  sumMonthlyExcess: number
+  nMonths: number
+}
+
 export type WorkshopSnapshot = {
   fund: {
     name: string
@@ -81,5 +93,6 @@ export type WorkshopSnapshot = {
     cumulativePerformance: number
     annualizedPerformance: number
   }
+  performanceAttribution: PerformanceAttribution
   issuers: Issuer[]
 }

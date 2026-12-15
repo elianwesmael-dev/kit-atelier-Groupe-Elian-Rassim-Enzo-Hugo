@@ -47,7 +47,13 @@ Le script `scripts/download_etf_data.py` (configuré via `scripts/config.py`) pe
 - `data/etf_returns.csv` : rendements mensuels (fin de mois, sans valeurs manquantes).
 - `data/weights.csv` : poids du portefeuille équipondéré rééquilibré mensuellement (exprimés en format décimal, par exemple `0.1000`, dont la somme vaut exactement `1.0` à chaque date).
 
-De plus, le fichier `data/benchmark_weights.csv` contient les poids par pays du benchmark MSCI Emerging Markets extraits des positions officielles de l'ETF iShares EEM au **11 décembre 2026** (source BlackRock / iShares, filtrées sur les actions *Equity*, additionnées par pays et normalisées sur l'ensemble des 25 pays pour totaliser `1.0`). Cette composition actuelle est appliquée sur toute la période d'analyse.
+De plus, le fichier `data/benchmark_weights.csv` contient les poids par pays du benchmark MSCI Emerging Markets extraits des positions officielles de l'ETF iShares EEM au **11 décembre 2026** (source BlackRock / iShares). 
+
+**Méthode d'attribution de performance (Brinson) et choix méthodologiques** :
+1. **Périmètre et catégorie « Autres »** : Les pays du benchmark MSCI EM non couverts par les ETF détenus sont regroupés dans une catégorie unique « **Autres** ». Le poids de référence de « Autres » en fin de période $T$ est $b_{\text{Autres}, T} = 1 - \sum_{i \in 10 \text{ pays}} b_{i, T}$. Son rendement mensuel est déduit de la performance de l'ETF EEM :
+   $$r_{\text{Autres}, t} = \frac{R_{\text{EEM}, t} - \sum_{i \in 10 \text{ pays}} b_{i, t} \cdot r_{i, t}}{b_{\text{Autres}, t}}$$
+2. **Poids benchmark rétrospectifs par dérive** : Afin d'éviter les distorsions sur longue période (les poids actuels surestimant les pays ayant fortement surperformé comme Taïwan ou la Corée en début de période), les poids du benchmark pour chaque mois $t$ sont reconstitués par dérive rétroactive à partir des poids actuels $b_{i, T}$ en fonction des rendements historiques de chaque pays et de EEM, puis normalisés à $100\,\%$ à chaque date.
+3. **Période d'analyse** : L'attribution est calculée sur les **12 derniers mois** pour refléter la composition récente de l'indice tout en bénéficiant de la dérive mensuelle exacte.
 
 **Convention temporelle** : le portefeuille et ses poids décidés à la fin du mois $t$ s'appliquent au calcul du rendement du mois suivant $t+1$.
 
