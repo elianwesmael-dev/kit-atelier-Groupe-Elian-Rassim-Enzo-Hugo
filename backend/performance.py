@@ -259,3 +259,84 @@ def compute_brinson_attribution(weights_rows, returns_rows, benchmark_weights_ro
         "driftedWeights": drifted_weights,
         "countryReturnsByDate": country_returns_by_date,
     }
+
+
+def compute_strategy_data(weights_rows, etf_returns_rows, benchmark_weights_map, is_long_short=False):
+    """
+    Fonction unique qui prend un fichier de poids (ou lignes) et renvoie
+    positions, performances, expositions et attribution, en réutilisant les fonctions existantes.
+    """
+    fund_monthly = compute_fund_returns(weights_rows, etf_returns_rows)
+    fund_cumul = cumulative_performance(fund_monthly)
+    fund_ann = annualized_performance(fund_cumul, len(fund_monthly))
+
+    latest_weights_date = max((row["date"].strip() for row in weights_rows), default=None)
+    latest_weights = [row for row in weights_rows if row["date"].strip() == latest_weights_date] if latest_weights_date else []
+
+    latest_returns_date = max((row["date"].strip() for row in etf_returns_rows), default=None)
+    latest_etf_returns = {row["ticker"].strip(): Decimal(row["return"].strip()) for row in etf_returns_rows if row["date"].strip() == latest_returns_date} if latest_returns_date else {}
+
+    etf_12m_returns = {}
+    tickers = set(row["ticker"].strip() for row in weights_rows)
+    for ticker in tickers:
+        t_returns = [r for r in etf_returns_rows if r["ticker"].strip() == ticker]
+        t_monthly = [{"date": r["date"], "return": Decimal(r["return"])} for r in t_returns]
+        etf_12m_returns[ticker] = trailing_12m_performance(t_monthly)
+
+    etf_positions = []
+    for w_row in latest_weights:
+        ticker = w_row["ticker"].strip()
+        country = w_row["country"].strip()
+        weight_val = Decimal(w_row["weight"].strip())
+        
+        # Filtre du seuil : une position n'est comptée que si la valeur absolue de son poids dépasse 0.0005
+        if abs(weight_val) <= Decimal("0.0005"):
+            continue
+
+        bm_weight_val = benchmark_weights_map.get(country, Decimal("0"))
+        active_weight_val = compute_active_weight(weight_val, bm_weight_val)
+        return_1m = latest_etf_returns.get(ticker, Decimal("0"))
+        return_12m = etf_12m_returns.get(ticker, Decimal("0"))
+        etf_positions.append({
+            "ticker": ticker,
+            "country": country,
+            "weight": float(weight_val),
+            "benchmarkWeight": float(bm_weight_val),
+            "activeWeight": float(active_weight_val),
+            "return1m": float(return_1m),
+            "return1y": float(return_12m),
+        })
+    etf_positions.sort(key=lambda x: -x["weight"])
+
+    benchmark_weights_list = [{"country": k, "weight": str(v)} for k, v in benchmark_weights_map.items()]
+    brinson_result = compute_brinson_attribution(weights_rows, etf_returns_rows, benchmark_weights_list)
+
+    result = {
+        "cumulativePerformance": float(fund_cumul),
+        "annualizedPerformance": float(fund_ann),
+        "portfolio": {
+            "simulated": True,
+            "totalWeight": float(sum(Decimal(w["weight"]) for w in latest_weights)),
+            "etfHoldings": etf_positions,
+        },
+        "performanceAttribution": {
+            "countries": brinson_result["countries"],
+            "sumEffects": brinson_result["sumEffects"],
+            "sumMonthlyExcess": brinson_result["sumMonthlyExcess"],
+            "nMonths": brinson_result["nMonths"],
+        }
+    }
+
+    if is_long_short:
+        long_exp = sum(Decimal(w["weight"]) for w in latest_weights if Decimal(w["weight"]) > 0)
+        short_exp = sum(Decimal(w["weight"]) for w in latest_weights if Decimal(w["weight"]) < 0)
+        net_exp = long_exp + short_exp
+        gross_exp = long_exp + abs(short_exp)
+        result["portfolio"]["exposures"] = {
+            "long": float(long_exp),
+            "short": float(short_exp),
+            "net": float(net_exp),
+            "gross": float(gross_exp),
+        }
+
+    return result

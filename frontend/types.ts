@@ -70,12 +70,35 @@ export type PerformanceAttribution = {
   nMonths: number
 }
 
+export type StrategyData = {
+  cumulativePerformance: number
+  annualizedPerformance: number
+  portfolio: {
+    simulated: boolean
+    totalWeight: number
+    etfHoldings: ETFPosition[]
+    exposures?: {
+      long: number
+      short: number
+      net: number
+      gross: number
+    }
+  }
+  performanceAttribution: PerformanceAttribution
+}
+
 export type WorkshopSnapshot = {
   fund: {
     name: string
     cumulativePerformance: number
     annualizedPerformance: number
   }
+  strategies: {
+    max_sharpe_lo: StrategyData
+    max_sharpe_ls: StrategyData
+    equal_weight: StrategyData
+  }
+  defaultStrategy: string
   portfolio: {
     simulated: boolean
     totalWeight: number

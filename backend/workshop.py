@@ -7,9 +7,7 @@ from .performance import (
     compute_fund_returns,
     cumulative_performance,
     annualized_performance,
-    trailing_12m_performance,
-    compute_active_weight,
-    compute_brinson_attribution,
+    compute_strategy_data,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -103,66 +101,30 @@ def exposure(positions, constituents, field):
 
 
 def load_workshop(folder=DATA_DIR):
-    # Charger également data/benchmark_weights.csv
     benchmark_weights_path = DATA_ROOT / "benchmark_weights.csv"
     benchmark_weights_rows = read_table(benchmark_weights_path, ("as_of", "country", "weight")) if benchmark_weights_path.exists() else []
     benchmark_weights_map = {row["country"].strip(): Decimal(row["weight"].strip()) for row in benchmark_weights_rows}
-    benchmark_as_of = benchmark_weights_rows[0]["as_of"].strip() if benchmark_weights_rows else "2026-12-11"
     etf_returns_path = DATA_ROOT / "etf_returns.csv"
-    weights_path = DATA_ROOT / "weights.csv"
-
     etf_returns_rows = read_table(etf_returns_path, ("date", "ticker", "return")) if etf_returns_path.exists() else []
-    weights_rows = read_table(weights_path, ("date", "ticker", "country", "weight")) if weights_path.exists() else []
 
-    fund_monthly = compute_fund_returns(weights_rows, etf_returns_rows)
-    fund_cumul = cumulative_performance(fund_monthly)
-    fund_ann = annualized_performance(fund_cumul, len(fund_monthly))
+    lo_rows = read_table(DATA_ROOT / "weights_max_sharpe_lo.csv", ("date", "ticker", "country", "weight"))
+    ls_rows = read_table(DATA_ROOT / "weights_max_sharpe_ls.csv", ("date", "ticker", "country", "weight"))
+    eq_rows = read_table(DATA_ROOT / "weights.csv", ("date", "ticker", "country", "weight"))
 
-    # Benchmark EEM performance
+    max_sharpe_lo = compute_strategy_data(lo_rows, etf_returns_rows, benchmark_weights_map, is_long_short=False)
+    max_sharpe_ls = compute_strategy_data(ls_rows, etf_returns_rows, benchmark_weights_map, is_long_short=True)
+    equal_weight = compute_strategy_data(eq_rows, etf_returns_rows, benchmark_weights_map, is_long_short=False)
+
+    strategies = {
+        "max_sharpe_lo": max_sharpe_lo,
+        "max_sharpe_ls": max_sharpe_ls,
+        "equal_weight": equal_weight,
+    }
+
     eem_returns = [r for r in etf_returns_rows if r["ticker"].strip() == "EEM"]
     eem_monthly = [{"date": r["date"], "return": Decimal(r["return"])} for r in eem_returns]
     eem_cumul = cumulative_performance(eem_monthly)
     eem_ann = annualized_performance(eem_cumul, len(eem_monthly))
-
-    # Dernières positions ETF (dernière date de weights.csv) et association du benchmark weight et active weight
-    latest_weights_date = max((row["date"].strip() for row in weights_rows), default=None)
-    latest_weights = [row for row in weights_rows if row["date"].strip() == latest_weights_date] if latest_weights_date else []
-
-    # Derniers rendements 1m et 12m par ticker
-    latest_returns_date = max((row["date"].strip() for row in etf_returns_rows), default=None)
-    latest_etf_returns = {row["ticker"].strip(): Decimal(row["return"].strip()) for row in etf_returns_rows if row["date"].strip() == latest_returns_date} if latest_returns_date else {}
-
-    # Calcul du return 12m pour chaque ETF
-    etf_12m_returns = {}
-    tickers = set(row["ticker"].strip() for row in weights_rows)
-    for ticker in tickers:
-        t_returns = [r for r in etf_returns_rows if r["ticker"].strip() == ticker]
-        t_monthly = [{"date": r["date"], "return": Decimal(r["return"])} for r in t_returns]
-        etf_12m_returns[ticker] = trailing_12m_performance(t_monthly)
-
-    etf_positions = []
-    for w_row in latest_weights:
-        ticker = w_row["ticker"].strip()
-        country = w_row["country"].strip()
-        weight_val = Decimal(w_row["weight"].strip())
-        bm_weight_val = benchmark_weights_map.get(country, Decimal("0"))
-        active_weight_val = compute_active_weight(weight_val, bm_weight_val)
-        return_1m = latest_etf_returns.get(ticker, Decimal("0"))
-        return_12m = etf_12m_returns.get(ticker, Decimal("0"))
-        etf_positions.append({
-            "ticker": ticker,
-            "country": country,
-            "weight": float(weight_val),
-            "benchmarkWeight": float(bm_weight_val),
-            "activeWeight": float(active_weight_val),
-            "return1m": float(return_1m),
-            "return1y": float(return_12m),
-        })
-    etf_positions.sort(key=lambda x: -x["weight"])
-
-    # Calcul de l'attribution de performance Brinson
-    benchmark_weights_list = [{"country": k, "weight": str(v)} for k, v in benchmark_weights_map.items()]
-    brinson_result = compute_brinson_attribution(weights_rows, etf_returns_rows, benchmark_weights_list)
 
     universe = indexed(read_table(folder / "universe.csv", ("issuer_id", "name")), "issuer_id", "universe.csv")
     benchmark = indexed(
@@ -231,18 +193,21 @@ def load_workshop(folder=DATA_DIR):
 
     constituents.sort(key=lambda row: -Decimal(row["weight"]))
     positions.sort(key=lambda row: -Decimal(row["weight"]))
+    default_strat = max_sharpe_lo
     return {
         "fund": {
             "name": "Fonds Long/Short Émergents",
-            "cumulativePerformance": float(fund_cumul),
-            "annualizedPerformance": float(fund_ann),
+            "cumulativePerformance": default_strat["cumulativePerformance"],
+            "annualizedPerformance": default_strat["annualizedPerformance"],
         },
+        "strategies": strategies,
+        "defaultStrategy": "max_sharpe_lo",
         "marketAsOf": max((row["closeDate"] for row in issuers.values() if row["closeDate"]), default=None),
         "portfolio": {
             "simulated": True,
             "totalWeight": float(total_fund_weight),
             "positions": positions,
-            "etfHoldings": etf_positions,
+            "etfHoldings": default_strat["portfolio"]["etfHoldings"],
             "exposures": {
                 "sectors": exposure(positions, constituents, "sector"),
                 "countries": exposure(positions, constituents, "country"),
@@ -258,10 +223,10 @@ def load_workshop(folder=DATA_DIR):
             "annualizedPerformance": float(eem_ann),
         },
         "performanceAttribution": {
-            "countries": brinson_result["countries"],
-            "sumEffects": brinson_result["sumEffects"],
-            "sumMonthlyExcess": brinson_result["sumMonthlyExcess"],
-            "nMonths": brinson_result["nMonths"],
+            "countries": default_strat["performanceAttribution"]["countries"],
+            "sumEffects": default_strat["performanceAttribution"]["sumEffects"],
+            "sumMonthlyExcess": default_strat["performanceAttribution"]["sumMonthlyExcess"],
+            "nMonths": default_strat["performanceAttribution"]["nMonths"],
         },
         "issuers": sorted(issuers.values(), key=lambda row: row["name"].casefold()),
     }
