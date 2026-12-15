@@ -3,7 +3,14 @@ import json
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from .performance import compute_fund_returns, cumulative_performance, annualized_performance, trailing_12m_performance, compute_active_weight
+from .performance import (
+    compute_fund_returns,
+    cumulative_performance,
+    annualized_performance,
+    trailing_12m_performance,
+    compute_active_weight,
+    compute_brinson_attribution,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data" / "research"
@@ -153,6 +160,10 @@ def load_workshop(folder=DATA_DIR):
         })
     etf_positions.sort(key=lambda x: -x["weight"])
 
+    # Calcul de l'attribution de performance Brinson
+    benchmark_weights_list = [{"country": k, "weight": str(v)} for k, v in benchmark_weights_map.items()]
+    brinson_result = compute_brinson_attribution(weights_rows, etf_returns_rows, benchmark_weights_list)
+
     universe = indexed(read_table(folder / "universe.csv", ("issuer_id", "name")), "issuer_id", "universe.csv")
     benchmark = indexed(
         read_table(folder / "benchmark.csv", ("issuer_id", "reference_key", "name", "weight_pct", "match_status")),
@@ -245,6 +256,12 @@ def load_workshop(folder=DATA_DIR):
             "constituents": constituents,
             "cumulativePerformance": float(eem_cumul),
             "annualizedPerformance": float(eem_ann),
+        },
+        "performanceAttribution": {
+            "countries": brinson_result["countries"],
+            "sumEffects": brinson_result["sumEffects"],
+            "sumMonthlyExcess": brinson_result["sumMonthlyExcess"],
+            "nMonths": brinson_result["nMonths"],
         },
         "issuers": sorted(issuers.values(), key=lambda row: row["name"].casefold()),
     }
