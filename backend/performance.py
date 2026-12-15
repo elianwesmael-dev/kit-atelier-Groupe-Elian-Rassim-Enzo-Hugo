@@ -126,6 +126,28 @@ def compute_brinson_attribution(weights_rows, returns_rows, benchmark_weights_ro
         ticker_to_country[t] = c
         country_to_ticker[c] = t
 
+    # Charger etf_universe.csv s'il existe pour inclure les ETF d'attribution (rôles 'fund' et 'attribution')
+    # S'il n'y a pas d'ETF d'attribution dans etf_universe.csv (comme dans l'exemple de test), on se limite strictement aux tickers présents dans weights_rows.
+    from pathlib import Path
+    universe_path = Path(__file__).resolve().parents[1] / "data" / "etf_universe.csv"
+    if universe_path.exists():
+        import csv
+        has_attribution = False
+        with universe_path.open("r", encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                if row.get("role", "").strip() == "attribution":
+                    has_attribution = True
+                    break
+        if has_attribution:
+            with universe_path.open("r", encoding="utf-8") as f:
+                for row in csv.DictReader(f):
+                    role = row.get("role", "").strip()
+                    if role in ("fund", "attribution"):
+                        t = row["ticker"].strip()
+                        c = row["country"].strip()
+                        ticker_to_country[t] = c
+                        country_to_ticker[c] = t
+
     covered_countries = set(country_to_ticker.keys())
 
     returns_by_date = {}

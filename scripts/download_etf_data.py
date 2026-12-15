@@ -12,7 +12,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from config import TICKERS_CONFIG, BENCHMARK_TICKER, START_DATE
+from config import TICKERS_CONFIG, ATTRIBUTION_TICKERS_CONFIG, BENCHMARK_TICKER, START_DATE
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
@@ -69,7 +69,7 @@ def get_monthly_prices(daily_prices):
 
 def main():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    all_tickers = list(TICKERS_CONFIG.keys()) + [BENCHMARK_TICKER]
+    all_tickers = list(TICKERS_CONFIG.keys()) + list(ATTRIBUTION_TICKERS_CONFIG.keys()) + [BENCHMARK_TICKER]
     
     ticker_monthly_prices = {}
     for ticker in all_tickers:
@@ -132,6 +132,19 @@ def main():
         writer.writeheader()
         writer.writerows(weights_rows)
     print(f"Fichier généré : {WEIGHTS_PATH}")
+    universe_rows = []
+    for ticker, country in TICKERS_CONFIG.items():
+        universe_rows.append({"ticker": ticker, "country": country, "role": "fund"})
+    for ticker, country in ATTRIBUTION_TICKERS_CONFIG.items():
+        universe_rows.append({"ticker": ticker, "country": country, "role": "attribution"})
+    universe_rows.append({"ticker": BENCHMARK_TICKER, "country": "Emerging Markets", "role": "benchmark"})
+
+    universe_path = DATA_DIR / "etf_universe.csv"
+    with universe_path.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=["ticker", "country", "role"])
+        writer.writeheader()
+        writer.writerows(universe_rows)
+    print(f"Fichier généré : {universe_path}")
 
 
 if __name__ == "__main__":

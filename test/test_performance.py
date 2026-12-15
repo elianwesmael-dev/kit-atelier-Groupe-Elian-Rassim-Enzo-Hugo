@@ -121,7 +121,7 @@ class PerformanceTests(unittest.TestCase):
             eem_ret = eem_monthly_map.get(d, Decimal("0"))
 
             month_sum_effects = Decimal("0")
-            for c in all_countries:
+            for c in set(bm_d.keys()) | covered_countries | {"Autres"}:
                 w_prev = weights_map.get((prev_date, c), Decimal("0"))
                 b_val = bm_d.get(c, Decimal("0"))
                 active_w = w_prev - b_val
@@ -235,7 +235,7 @@ class PerformanceTests(unittest.TestCase):
                 eem_ret = eem_monthly_map.get(d, Decimal("0"))
 
                 month_sum_effects = Decimal("0")
-                for c in all_countries:
+                for c in set(bm_d.keys()) | covered_countries | {"Autres"}:
                     w_prev = weights_map.get((prev_date, c), Decimal("0"))
                     b_val = bm_d.get(c, Decimal("0"))
                     active_w = w_prev - b_val
