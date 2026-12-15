@@ -26,10 +26,10 @@ class TestBenchmarkWeights(unittest.TestCase):
         total_sum = sum(weights)
         self.assertAlmostEqual(total_sum, 1.0, places=5, msg=f"La somme des poids vaut {total_sum}, attendu 1.0.")
 
-        # 3. Vérifier la présence des 10 pays de data/weights.csv
+        # 3. Vérifier la présence des pays de data/weights.csv
         expected_countries = {
-            'Brazil', 'China', 'India', 'Indonesia', 'Mexico', 
-            'Saudi Arabia', 'South Africa', 'South Korea', 'Taiwan', 'Thailand'
+            'Brazil', 'India', 'Mexico', 'South Korea', 
+            'Taiwan', 'Thailand', 'United Arab Emirates'
         }
         for ec in expected_countries:
             self.assertIn(ec, countries, f"Le pays {ec} issu de weights.csv doit figurer dans benchmark_weights.csv.")

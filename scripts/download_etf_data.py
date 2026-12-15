@@ -124,7 +124,7 @@ def main():
                 "date": date_str,
                 "ticker": ticker,
                 "country": country,
-                "weight": f"{weight_val:.4f}"
+                "weight": f"{weight_val:.8f}"
             })
             
     with WEIGHTS_PATH.open("w", encoding="utf-8", newline="") as f:

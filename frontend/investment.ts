@@ -6,7 +6,7 @@ export function renderInvestment(content: HTMLElement, data: WorkshopSnapshot) {
   const { benchmark, portfolio, performanceAttribution } = data
   content.innerHTML = `
     <div class="heading investment-heading">
-      <div><h1>${escape(data.fund.name)}</h1><p>10 ETF pays · équipondéré · données Yahoo Finance</p></div>
+      <div><h1>${escape(data.fund.name)}</h1><p>${portfolio.etfHoldings.length} ETF pays · équipondéré · données Yahoo Finance</p></div>
       <dl class="reference"><div><dt>Benchmark</dt><dd>MSCI EM (EEM)</dd></div>
       </dl>
     </div>
