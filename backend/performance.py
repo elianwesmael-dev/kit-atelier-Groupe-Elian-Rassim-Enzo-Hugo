@@ -1,4 +1,5 @@
 from decimal import Decimal
+from .risk import compute_risk_contributions
 
 def compute_fund_returns(weights_rows, returns_rows):
     """
@@ -332,6 +333,7 @@ def compute_strategy_data(weights_rows, etf_returns_rows, benchmark_weights_map,
 
     benchmark_weights_list = [{"country": k, "weight": str(v)} for k, v in benchmark_weights_map.items()]
     brinson_result = compute_brinson_attribution(weights_rows, etf_returns_rows, benchmark_weights_list)
+    risk_result = compute_risk_contributions(weights_rows, etf_returns_rows, n_months=36)
 
     result = {
         "cumulativePerformance": float(fund_cumul),
@@ -340,6 +342,7 @@ def compute_strategy_data(weights_rows, etf_returns_rows, benchmark_weights_map,
             "simulated": True,
             "totalWeight": float(sum(Decimal(w["weight"]) for w in latest_weights)),
             "etfHoldings": etf_positions,
+            "riskContribution": risk_result,
         },
         "performanceAttribution": {
             "countries": brinson_result["countries"],

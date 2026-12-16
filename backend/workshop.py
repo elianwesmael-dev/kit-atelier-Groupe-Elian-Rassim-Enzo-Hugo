@@ -208,6 +208,7 @@ def load_workshop(folder=DATA_DIR):
             "totalWeight": float(total_fund_weight),
             "positions": positions,
             "etfHoldings": default_strat["portfolio"]["etfHoldings"],
+            "riskContribution": default_strat["portfolio"].get("riskContribution"),
             "exposures": {
                 "sectors": exposure(positions, constituents, "sector"),
                 "countries": exposure(positions, constituents, "country"),
