@@ -57,6 +57,12 @@ export function renderInvestment(content: HTMLElement, data: WorkshopSnapshot) {
         </header>
         <div id="attribution-table"></div>
       </section>
+      <section class="panel book-panel" aria-labelledby="risk-title" style="grid-column: 1 / -1;">
+        <header class="panel-header panel-heading" id="risk-header">
+          <h2 id="risk-title">Contribution au risque — 36 derniers mois</h2>
+        </header>
+        <div id="risk-table"></div>
+      </section>
     </div>`
 
   const titleEl = content.querySelector<HTMLElement>("#inv-title")!
@@ -67,6 +73,8 @@ export function renderInvestment(content: HTMLElement, data: WorkshopSnapshot) {
   const holdingsTitle = content.querySelector<HTMLElement>("#holdings-title")!
   const attributionHeader = content.querySelector<HTMLElement>("#attribution-header")!
   const attributionContainer = content.querySelector<HTMLElement>("#attribution-table")!
+  const riskHeader = content.querySelector<HTMLElement>("#risk-header")!
+  const riskContainer = content.querySelector<HTMLElement>("#risk-table")!
   const buttons = content.querySelectorAll<HTMLButtonElement>("[data-strategy]")
 
   function strategyName(key: string): string {
@@ -171,6 +179,49 @@ export function renderInvestment(content: HTMLElement, data: WorkshopSnapshot) {
         <p>Somme des effets = somme des écarts mensuels fonds − EEM : ${(attr.sumEffects * 100).toFixed(2)} %</p>
         <p style="margin-top: 0.5rem; font-size: 0.85rem;">Approximation arithmétique, différente de l'écart de performance cumulée affiché en haut. Poids du benchmark reconstitués par dérive depuis la composition iShares du 11/12/2026. Effet sélection nul par construction (chaque ETF réplique l'indice de son pays).</p>
       </div>`
+
+    // Risk Contribution Section
+    const riskData = strat.portfolio.riskContribution
+    if (riskData) {
+      riskHeader.innerHTML = `<h2 id="risk-title">Contribution au risque — 36 derniers mois</h2>`
+      const fundVol = riskData.fundVolatility * 100
+      const items = [...riskData.riskContributions].sort((a: any, b: any) => b.riskShare - a.riskShare)
+
+      riskContainer.innerHTML = `
+        <div style="padding: 1rem 1.25rem; font-size: 0.95rem; border-bottom: 1px solid var(--border);">
+          <strong>Volatilité annualisée du fonds :</strong> <span style="font-weight: 600;">${fundVol.toFixed(2)} %</span>
+        </div>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Contribution au risque">
+          <table class="book-table">
+            <thead>
+              <tr>
+                <th scope="col">Ticker</th>
+                <th scope="col">Pays</th>
+                <th scope="col" class="number">Poids</th>
+                <th scope="col" class="number">Part du risque</th>
+                <th scope="col" class="number">Contribution</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items.map((item: any) => {
+                const w = item.weight * 100
+                const share = item.riskShare * 100
+                const contrib = item.riskContribution * 100
+                return `<tr>
+                  <th scope="row">${escape(item.ticker)}</th>
+                  <td>${escape(displayCountry(countryName(item.country)))}</td>
+                  <td class="number"><span class="${w > 0 ? "" : w < 0 ? "down" : ""}">${w > 0 ? "+" : ""}${w < 0 ? "-" : ""}${Math.abs(w).toFixed(2)}%</span></td>
+                  <td class="number"><span class="${share > 0 ? "" : share < 0 ? "down" : ""}">${share > 0 ? "+" : ""}${share < 0 ? "-" : ""}${Math.abs(share).toFixed(2)}%</span></td>
+                  <td class="number"><span class="${contrib > 0 ? "" : contrib < 0 ? "down" : ""}">${contrib > 0 ? "+" : ""}${contrib < 0 ? "-" : ""}${Math.abs(contrib).toFixed(2)}%</span></td>
+                </tr>`
+              }).join("")}
+            </tbody>
+          </table>
+        </div>`
+    } else {
+      riskHeader.innerHTML = `<h2 id="risk-title">Contribution au risque — 36 derniers mois</h2>`
+      riskContainer.innerHTML = `<p style="padding: 1rem;">Données non disponibles</p>`
+    }
   }
 
   buttons.forEach(btn => {
