@@ -11,7 +11,7 @@ function pageControls(count: number, page: number) {
   const pages = Math.max(1, Math.ceil(count / pageSize))
   const start = count ? page * pageSize + 1 : 0
   return `
-    <span role="status">${start}–${Math.min(start + pageSize - 1, count)} of ${count}</span>
+    <span role="status">${start}–${Math.min(start + pageSize - 1, count)} sur ${count}</span>
     ${pages > 1 ? `<div class="page-buttons">
       <button type="button" data-step="-1" ${page === 0 ? "disabled" : ""}>Previous</button>
       <button type="button" data-step="1" ${page + 1 >= pages ? "disabled" : ""}>Next</button>

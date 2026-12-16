@@ -35,6 +35,24 @@ export function webUrl(value: string | null) {
 
 const regionNames = new Intl.DisplayNames("en-GB", { type: "region" })
 
+export function displayCountry(name: string | null): string {
+  if (!name) return ""
+  const translations: Record<string, string> = {
+    "China": "Chine",
+    "Taiwan": "Taïwan",
+    "South Korea": "Corée du Sud",
+    "United Arab Emirates": "Émirats arabes unis",
+    "Saudi Arabia": "Arabie saoudite",
+    "South Africa": "Afrique du Sud",
+    "Indonesia": "Indonésie",
+    "Thailand": "Thaïlande",
+    "Mexico": "Mexique",
+    "Brazil": "Brésil",
+    "India": "Inde",
+  }
+  return translations[name] ?? name
+}
+
 export function countryName(code: string | null) {
   return code && /^[A-Z]{2}$/.test(code) ? regionNames.of(code) ?? code : code ?? "Unclassified"
 }

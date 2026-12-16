@@ -1,5 +1,5 @@
 import type { WorkshopSnapshot, StrategyData } from "./types.ts"
-import { countryName, escape, quantity } from "./format.ts"
+import { countryName, displayCountry, escape, quantity } from "./format.ts"
 import { connectTable, metric } from "./view.ts"
 
 export function renderInvestment(content: HTMLElement, data: WorkshopSnapshot) {
@@ -130,7 +130,7 @@ export function renderInvestment(content: HTMLElement, data: WorkshopSnapshot) {
       <div class="pagination"></div>`
     connectTable(composition, () => holdings, (row) => `
       <tr><th scope="row">${escape(row.ticker)}</th>
-        <td>${escape(countryName(row.country))}</td>
+        <td>${escape(displayCountry(countryName(row.country)))}</td>
         <td class="number"><span class="${row.weight > 0 ? "" : row.weight < 0 ? "down" : ""}">${row.weight > 0 ? "+" : ""}${row.weight < 0 ? "-" : ""}${Math.abs(row.weight * 100).toFixed(2)}%</span></td>
         <td class="number">${(row.benchmarkWeight * 100).toFixed(2)}%</td>
         <td class="number"><span class="${row.activeWeight > 0 ? "up" : row.activeWeight < 0 ? "down" : ""}">${row.activeWeight >= 0 ? "+" : ""}${(row.activeWeight * 100).toFixed(2)}%</span></td>
@@ -153,7 +153,7 @@ export function renderInvestment(content: HTMLElement, data: WorkshopSnapshot) {
           </thead>
           <tbody>
             ${countriesList.map(item => {
-              const name = item.country === "Autres" ? "Autres" : countryName(item.country)
+              const name = item.country === "Autres" ? "Autres" : displayCountry(countryName(item.country))
               const aw = item.averageActiveWeight * 100
               const ret = item.cumulativeReturn * 100
               const eff = item.totalAllocationEffect * 100
