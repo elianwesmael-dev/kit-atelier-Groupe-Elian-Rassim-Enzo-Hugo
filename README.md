@@ -43,7 +43,7 @@ Les [CSV de recherche](data/research/) sont inclus dans le clone. Ils donnent le
 
 ### Données d'ETF pays émergents
 
-Le script `scripts/download_etf_data.py` (configuré via `scripts/config.py`) permet de télécharger depuis Yahoo Finance les cours journaliers ajustés de 10 ETF pays émergents et du benchmark `EEM` depuis 2018. Il génère :
+Le script `scripts/download_etf_data.py` (configuré via `scripts/config.py`) permet de télécharger depuis Yahoo Finance les cours journaliers ajustés des 7 ETF pays du fonds, des 4 ETF utilisés pour l'attribution et du benchmark `EEM` depuis décembre 2019. Il génère :
 - `data/etf_returns.csv` : rendements mensuels (fin de mois, sans valeurs manquantes).
 - `data/weights.csv` : poids du portefeuille équipondéré rééquilibré mensuellement (exprimés en format décimal, par exemple `0.1000`, dont la somme vaut exactement `1.0` à chaque date).
 
@@ -80,3 +80,16 @@ Présentez votre projet sur un cas concret : le problème choisi, ce que vous 
 - `benchmark` : EEM.
 
 Les pays du MSCI EM sans ETF sont regroupés dans « Autres » (environ 6 % de l'indice). Pour vérifier que les performances du fonds sont inchangées : `python3 -m scripts.check_factsheet`.
+
+### Veille d'actualité
+
+Le script `scripts/download_news.py` récupère, pour chacun des 7 pays du fonds, les titres économiques des 7 derniers jours sur Google News (flux RSS, gratuit, sans clé), puis note chaque titre avec VADER, de -1 (très négatif) à +1 (très positif). Il écrit `data/news_articles.csv` (pays, date, titre, source, lien, sentiment).
+
+Le backend (`backend/news.py`) calcule pour chaque pays le sentiment moyen, la part de titres positifs et négatifs, et garde les 5 titres les plus récents. L'onglet « Veille d'actualité » croise ces informations avec le poids de chaque pays dans la stratégie sélectionnée, et signale le pays au sentiment négatif le plus exposé.
+
+```sh
+python3 -m pip install vaderSentiment   # une seule fois
+python3 scripts/download_news.py
+```
+
+Le sentiment est un indicateur automatique et indicatif, calculé sur les titres seulement.

@@ -9,6 +9,7 @@ from .performance import (
     annualized_performance,
     compute_strategy_data,
 )
+from .news import load_news_data
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data" / "research"
@@ -195,6 +196,7 @@ def load_workshop(folder=DATA_DIR):
     positions.sort(key=lambda row: -Decimal(row["weight"]))
     default_strat = max_sharpe_lo
     return {
+        "news": load_news_data(),
         "fund": {
             "name": "Fonds Long/Short Émergents",
             "cumulativePerformance": default_strat["cumulativePerformance"],
