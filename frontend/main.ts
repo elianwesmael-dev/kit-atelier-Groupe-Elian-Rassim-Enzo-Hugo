@@ -1,6 +1,7 @@
 import type { Issuer, WorkshopSnapshot } from "./types.ts"
 import { change, countryName, date, escape, label, quantity, webUrl } from "./format.ts"
 import { renderInvestment } from "./investment.ts"
+import { renderResearch as renderResearchView } from "./research.ts"
 import { connectTable, issuerLink, metric } from "./view.ts"
 
 const content = document.querySelector<HTMLElement>("#content")!
@@ -14,13 +15,7 @@ document.querySelector(".skip")?.addEventListener("click", (event) => {
 const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("en-GB")
 
 function renderResearch(data: WorkshopSnapshot) {
-  content.innerHTML = `
-    <div class="heading"><div><h1 id="universe-title">Veille d'actualité</h1></div></div>
-    <section aria-labelledby="universe-title">
-      <div style="padding: 2rem 0; font-size: 1.1rem; color: var(--text);">
-        Veille d’actualité — en construction
-      </div>
-    </section>`
+  renderResearchView(content, data)
 }
 
 function renderIssuer(issuer: Issuer) {

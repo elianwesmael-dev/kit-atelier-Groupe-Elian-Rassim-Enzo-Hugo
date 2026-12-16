@@ -131,5 +131,25 @@ export type WorkshopSnapshot = {
     annualizedPerformance: number
   }
   performanceAttribution: PerformanceAttribution
+  news?: {
+    available: boolean
+    updated: string | null
+    note: string | null
+    countries: Array<{
+      country: string
+      count: number
+      sentiment: number
+      label: string
+      positive_share: number
+      negative_share: number
+      articles: Array<{
+        title: string
+        date: string | null
+        source: string | null
+        url: string | null
+        sentiment?: number
+      }>
+    }>
+  }
   issuers: Issuer[]
 }
