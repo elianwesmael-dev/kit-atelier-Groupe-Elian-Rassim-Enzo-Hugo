@@ -32,6 +32,12 @@ button, .button, input, select {
 button, .button { cursor: pointer; }
 button:disabled { opacity: .48; cursor: default; }
 .button { display: inline-flex; align-items: center; text-decoration: none; }
+button.active-strategy, .button.active-strategy, button.active-strategy:hover, .button.active-strategy:hover {
+  background: var(--text);
+  color: var(--canvas);
+  border-color: var(--text);
+  font-weight: 650;
+}
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .skip { position: fixed; top: -50px; left: 12px; padding: 8px; background: var(--canvas); z-index: 3; }
 .skip:focus { top: 8px; }

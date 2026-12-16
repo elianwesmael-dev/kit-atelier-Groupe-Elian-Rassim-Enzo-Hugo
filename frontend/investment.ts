@@ -114,11 +114,11 @@ export function renderInvestment(content: HTMLElement, data: WorkshopSnapshot) {
 
     // Metrics
     metricsEl.innerHTML = `
-      ${metric("Positions", quantity(holdings.length))}
-      ${metric("Cumulative performance (Fund)", quantity(strat.cumulativePerformance * 100, "%"))}
-      ${metric("Annualized performance (Fund)", quantity(strat.annualizedPerformance * 100, "%"))}
-      ${metric("Cumulative performance (EEM)", quantity(benchmark.cumulativePerformance * 100, "%"))}
-      ${metric("Annualized performance (EEM)", quantity(benchmark.annualizedPerformance * 100, "%"))}`
+      ${metric("Nombre de positions", quantity(holdings.length))}
+      ${metric("Performance cumulée (fonds)", quantity(strat.cumulativePerformance * 100, "%"))}
+      ${metric("Performance annualisée (fonds)", quantity(strat.annualizedPerformance * 100, "%"))}
+      ${metric("Performance cumulée (EEM)", quantity(benchmark.cumulativePerformance * 100, "%"))}
+      ${metric("Performance annualisée (EEM)", quantity(benchmark.annualizedPerformance * 100, "%"))}`
 
     // Holdings Table
     holdingsTitle.textContent = "Composition du portefeuille"
