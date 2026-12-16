@@ -38,9 +38,9 @@ export function renderInvestment(content: HTMLElement, data: WorkshopSnapshot) {
       </dl>
     </div>
     <div style="margin-bottom: 1.5rem; display: flex; gap: 0.5rem;" aria-label="Sélecteur de stratégie">
-      <button class="button ${currentKey === 'max_sharpe_lo' ? 'primary' : 'secondary'}" data-strategy="max_sharpe_lo">Max Sharpe LO</button>
-      <button class="button ${currentKey === 'max_sharpe_ls' ? 'primary' : 'secondary'}" data-strategy="max_sharpe_ls">Max Sharpe LS</button>
-      <button class="button ${currentKey === 'equal_weight' ? 'primary' : 'secondary'}" data-strategy="equal_weight">Équipondéré</button>
+      <button class="button ${currentKey === 'max_sharpe_lo' ? 'active-strategy' : 'secondary'}" data-strategy="max_sharpe_lo">Max Sharpe LO</button>
+      <button class="button ${currentKey === 'max_sharpe_ls' ? 'active-strategy' : 'secondary'}" data-strategy="max_sharpe_ls">Max Sharpe LS</button>
+      <button class="button ${currentKey === 'equal_weight' ? 'active-strategy' : 'secondary'}" data-strategy="equal_weight">Équipondéré</button>
     </div>
     <div id="exposures-container"></div>
     <dl class="metrics" id="inv-metrics" aria-label="Portfolio and benchmark statistics"></dl>
@@ -85,10 +85,10 @@ export function renderInvestment(content: HTMLElement, data: WorkshopSnapshot) {
     // Update buttons styling
     buttons.forEach(btn => {
       if (btn.dataset.strategy === key) {
-        btn.classList.add("primary")
+        btn.classList.add("active-strategy")
         btn.classList.remove("secondary")
       } else {
-        btn.classList.remove("primary")
+        btn.classList.remove("active-strategy")
         btn.classList.add("secondary")
       }
     })
@@ -121,11 +121,11 @@ export function renderInvestment(content: HTMLElement, data: WorkshopSnapshot) {
       ${metric("Annualized performance (EEM)", quantity(benchmark.annualizedPerformance * 100, "%"))}`
 
     // Holdings Table
-    holdingsTitle.textContent = "Portfolio holdings"
+    holdingsTitle.textContent = "Composition du portefeuille"
     composition.innerHTML = `
       <div class="table-scroll" tabindex="0" role="region" aria-label="${holdingsTitle.textContent}">
-        <table class="book-table"><thead><tr><th scope="col">Ticker</th><th scope="col">Country</th>
-        <th scope="col" class="number">Weight</th><th scope="col" class="number">Benchmark weight</th><th scope="col" class="number">Active weight</th><th scope="col" class="number">Return (1m)</th><th scope="col" class="number">Return (12m)</th></tr></thead><tbody></tbody></table>
+        <table class="book-table"><thead><tr><th scope="col">Ticker</th><th scope="col">Pays</th>
+        <th scope="col" class="number">Poids</th><th scope="col" class="number">Poids benchmark</th><th scope="col" class="number">Poids actif</th><th scope="col" class="number">Rendement 1 mois</th><th scope="col" class="number">Rendement 12 mois</th></tr></thead><tbody></tbody></table>
       </div>
       <div class="pagination"></div>`
     connectTable(composition, () => holdings, (row) => `
