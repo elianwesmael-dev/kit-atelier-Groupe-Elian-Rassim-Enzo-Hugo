@@ -70,6 +70,19 @@ export type PerformanceAttribution = {
   nMonths: number
 }
 
+export type RiskContributionItem = {
+  ticker: string
+  country: string
+  weight: number
+  riskContribution: number
+  riskShare: number
+}
+
+export type RiskContributionData = {
+  fundVolatility: number
+  riskContributions: RiskContributionItem[]
+}
+
 export type StrategyData = {
   cumulativePerformance: number
   annualizedPerformance: number
@@ -77,6 +90,7 @@ export type StrategyData = {
     simulated: boolean
     totalWeight: number
     etfHoldings: ETFPosition[]
+    riskContribution?: RiskContributionData
     exposures?: {
       long: number
       short: number
