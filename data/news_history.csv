@@ -1,0 +1,8 @@
+run_date,country,count,sentiment,balance,model
+2026-12-24,Brazil,20,0.014,-0.050,FinBERT
+2026-12-24,India,20,0.191,0.250,FinBERT
+2026-12-24,Mexico,20,0.032,-0.050,FinBERT
+2026-12-24,South Korea,20,-0.054,-0.150,FinBERT
+2026-12-24,Taiwan,20,0.096,0.200,FinBERT
+2026-12-24,Thailand,20,0.318,0.300,FinBERT
+2026-12-24,United Arab Emirates,20,0.094,0.050,FinBERT
