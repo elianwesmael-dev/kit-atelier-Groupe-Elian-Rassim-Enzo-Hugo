@@ -83,13 +83,14 @@ Les pays du MSCI EM sans ETF sont regroupés dans « Autres » (environ 6 % de l
 
 ### Veille d'actualité
 
-Le script `scripts/download_news.py` récupère, pour chacun des 7 pays du fonds, les titres économiques des 7 derniers jours sur Google News (flux RSS, gratuit, sans clé), puis note chaque titre avec VADER, de -1 (très négatif) à +1 (très positif). Il écrit `data/news_articles.csv` (pays, date, titre, source, lien, sentiment).
+`scripts/download_news.py` récupère les titres des 7 derniers jours des 7 pays du fonds sur Google News (flux RSS, sans clé). Il retire les doublons et les sujets hors économie, puis classe chaque titre (positif, neutre, négatif) avec FinBERT, complété par une règle sur l'inflation, le chômage et le déficit.
 
-Le backend (`backend/news.py`) calcule pour chaque pays le sentiment moyen, la part de titres positifs et négatifs, et garde les 5 titres les plus récents. L'onglet « Veille d'actualité » croise ces informations avec le poids de chaque pays dans la stratégie sélectionnée, et signale le pays au sentiment négatif le plus exposé.
+- Solde d'opinion : part de titres positifs moins part de titres négatifs.
+- Tendance : comparaison avec un relevé d'au moins 5 jours plus tôt (`data/news_history.csv`).
 
 ```sh
-python3 -m pip install vaderSentiment   # une seule fois
+python3 -m pip install transformers torch   # une seule fois
 python3 scripts/download_news.py
 ```
 
-Le sentiment est un indicateur automatique et indicatif, calculé sur les titres seulement.
+L'indicateur est automatique et indicatif : il porte sur les titres seulement et peut se tromper.

@@ -134,20 +134,26 @@ export type WorkshopSnapshot = {
   news?: {
     available: boolean
     updated: string | null
+    model: string | null
     note: string | null
     countries: Array<{
       country: string
       count: number
-      sentiment: number
+      positive_count: number
+      negative_count: number
+      balance: number
       label: string
-      positive_share: number
-      negative_share: number
+      sentiment: number
+      previous_balance: number | null
+      trend_delta: number | null
+      trend: string | null
       articles: Array<{
         title: string
         date: string | null
         source: string | null
         url: string | null
         sentiment?: number
+        label?: string
       }>
     }>
   }
